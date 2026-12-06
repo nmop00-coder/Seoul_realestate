@@ -1,0 +1,9 @@
+{
+  "name": "서울 전지역 부동산 AI 브리핑",
+  "short_name": "서울부동산AI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "lang": "ko"
+}
