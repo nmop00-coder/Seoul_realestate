@@ -51,21 +51,22 @@
     .suggest-box { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; max-height: 360px; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 8px 30px rgba(15,23,42,.16); padding: 6px; }
     .suggest-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 12px; padding: 10px 12px; }
     .suggest-item:hover, .suggest-item:active { background: #F2F4F6; }
-    .mpin-tag.sel { outline: 3px solid #191F28; outline-offset: 1px; }
     .map-empty { display: flex; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: #8B95A1; padding: 24px; }
-    .mpin { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
-    .mpin-bubble { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9999px; color: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.22); border: 2px solid #fff; line-height: 1.15; text-align: center; }
+    /* 지도 말풍선: 카카오맵 라벨처럼 흰 바탕 + 진한 글씨, 값은 --c 색 */
+    .mpin { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; --c: #1F66D9; }
+    .mpin-bubble { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9999px; background: #fff; color: var(--c); border: 2px solid var(--c); box-shadow: 0 2px 6px rgba(0,0,0,.18); line-height: 1.15; text-align: center; }
     .mpin-bubble b { font-size: 11.5px; font-weight: 800; }
-    .mpin-bubble span { font-size: 9.5px; font-weight: 600; opacity: .9; }
-    .mpin-bubble.sel { outline: 3px solid #191F28; outline-offset: 1px; }
-    .mpin-tag { transform: translate(-50%, calc(-100% - 6px)); border-radius: 10px; color: #fff; padding: 3px 7px 4px; box-shadow: 0 3px 10px rgba(15,23,42,.22); line-height: 1.1; text-align: center; }
-    .mpin-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
-    .mpin-tag b { display: block; font-size: 12px; font-weight: 800; }
-    .mpin-tag span { display: block; font-size: 9.5px; font-weight: 600; opacity: .85; }
-    .mpin-tag.one { padding: 6px 10px; border-radius: 9px; }
-    .mpin-tag.one b { font-size: 12.5px; letter-spacing: -0.01em; }
-    .mpin-tag .prem { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
-    .mpin-tag.watch { box-shadow: 0 0 0 2px #191F28, 0 3px 10px rgba(15,23,42,.22); }
+    .mpin-bubble span { font-size: 9.5px; font-weight: 600; color: #4E5968; }
+    .mpin-bubble.sel { background: var(--c); color: #fff; }
+    .mpin-bubble.sel span { color: rgba(255,255,255,.85); }
+    /* 단지 라벨: 카카오 역 이름표처럼 옅은 반투명 흰 라벨 (꼬리·그림자 없음) */
+    .mpin-tag { transform: translate(-50%, calc(-100% - 4px)); background: rgba(255,255,255,.9); border-radius: 4px; padding: 2px 6px; box-shadow: 0 0 0 1px rgba(31,45,80,.14); color: #1F2D50; line-height: 1.2; text-align: center; }
+    .mpin-tag b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: #1F2D50; }
+    .mpin-tag b em { font-style: normal; margin-left: 3px; color: var(--p, #1F2D50); }
+    .mpin-tag b .star { color: #F5A400; margin-right: 2px; }
+    .mpin-tag span { display: block; font-size: 10px; font-weight: 600; color: #6B7684; }
+    .mpin-tag.watch { box-shadow: 0 0 0 1.5px #F5C400; background: rgba(255,251,224,.95); }
+    .mpin-tag.sel { box-shadow: 0 0 0 2px #1F2D50; }
     .mpin:hover { z-index: 1000 !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1183,6 +1184,7 @@
       const go = ll => { if (gen !== layer.gen) return; const p = ll || fallback; if (p) draw(p[0], p[1]); };
       if (c.key in geoCache) go(geoCache[c.key]); else resolveLoc(c).then(go);
     }
+    const premText = cat => ({ under: '#2563EB', fair: '#6B7280', over: '#E03131' }[cat.key] || '#1F2D50');
     // 단지의 호가 프리미엄 (수집된 호가가 있는 평형 기준)
     function complexPremium(c) {
       for (const a of complexAreas(c)) {
@@ -1208,10 +1210,10 @@
     function tierColor(metric, v) {
       if (metric === 'change') return v >= 0 ? '#F04452' : '#3182F6';
       const t = metric === 'pyeong' ? [3500, 5500, 8000] : [8, 15, 25];
-      if (v < t[0]) return '#5C9AF7';
-      if (v < t[1]) return '#3182F6';
-      if (v < t[2]) return '#1B57C4';
-      return '#0B3A80';
+      if (v < t[0]) return '#3B8BF6';
+      if (v < t[1]) return '#1F66D9';
+      if (v < t[2]) return '#164BA8';
+      return '#0B2E6E';
     }
     const fmtMan = v => v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, '')}억` : `${Math.round(v).toLocaleString()}만`;
     function mapMetric() { return state.districtMetric || 'median'; }
@@ -1278,8 +1280,8 @@
       const legend = document.getElementById('map-legend');
       const lg = metric === 'change'
         ? [['#F04452', '상승'], ['#3182F6', '하락']]
-        : metric === 'pyeong' ? [['#5C9AF7', '~3.5천'], ['#3182F6', '~5.5천'], ['#1B57C4', '~8천'], ['#0B3A80', '8천+']]
-        : [['#5C9AF7', '~8억'], ['#3182F6', '~15억'], ['#1B57C4', '~25억'], ['#0B3A80', '25억+']];
+        : metric === 'pyeong' ? [['#3B8BF6', '~3.5천'], ['#1F66D9', '~5.5천'], ['#164BA8', '~8천'], ['#0B2E6E', '8천+']]
+        : [['#3B8BF6', '~8억'], ['#1F66D9', '~15억'], ['#164BA8', '~25억'], ['#0B2E6E', '25억+']];
       legend.innerHTML = lg.map(([c, t]) => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${c}"></span>${t}</span>`).join('');
       const add = (lat, lng, html, onClick, zi) => addPin(seoulPinLayer, lat, lng, html, onClick, zi);
       if (cachedSeoulGeojson) renderSeoulGeoLayer(cachedSeoulGeojson);
@@ -1292,7 +1294,7 @@
           if (!pm) return;
           const r = pm.row, k = SRE.asking(r);
           pts.push([r.lat, r.lng]);
-          placeComplex(seoulPinLayer, c, [r.lat, r.lng], (la, ln) => add(la, ln, `<div class="mpin mpin-tag one" style="background:${pm.cat.color};border-color:${pm.cat.color}"><b>호가 ${fmtEok(k.asking)} ${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</b></div>`, () => openComplexSheet(c, r.id), 10));
+          placeComplex(seoulPinLayer, c, [r.lat, r.lng], (la, ln) => add(la, ln, `<div class="mpin mpin-tag" style="--p:${premText(pm.cat)}"><b>호가 ${fmtEok(k.asking)}<em>${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</em></b></div>`, () => openComplexSheet(c, r.id), 10));
         });
         hint.textContent = pts.length ? `호가 vs 실거래가 · 관심단지 ${pts.length}곳` : '관심단지를 등록하면 호가 프리미엄이 표시돼요';
         if (pts.length && !premiumFitted) { premiumFitted = true; seoulMap.fit(pts); }
@@ -1304,7 +1306,7 @@
           const v = metric === 'pyeong' ? d.pyeong : metric === 'change' ? d.chg : d.curr;
           const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? `${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%` : fmtEok(d.curr);
           const sel = state.selectedGu === d.gu;
-          add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="background:${tierColor(metric, v)};width:50px;height:50px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
+          add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="--c:${tierColor(metric, v)};width:52px;height:52px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
             () => setRegion(d.gu), sel ? 500 : 0);
         });
         return;
@@ -1315,12 +1317,13 @@
         const dm = metric === 'change' ? 'median' : metric;
         dongGroups().filter(g => b.contains([g.lat, g.lng])).sort((x, y) => y.n - x.n).slice(0, 40).forEach(g => {
           const v = dm === 'pyeong' ? g.pyeong : g.median;
-          add(g.lat, g.lng, `<div class="mpin mpin-bubble" style="background:${tierColor(dm, v)};padding:6px 10px;border-radius:14px"><span>${g.dong}</span><b>${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b></div>`,
+          add(g.lat, g.lng, `<div class="mpin mpin-bubble" style="--c:${tierColor(dm, v)};padding:5px 10px;border-radius:14px"><span>${g.dong}</span><b>${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b></div>`,
             () => seoulMap.setView([g.lat, g.lng], 16));
         });
         return;
       }
       hint.textContent = '단지를 누르면 상세 정보가 열려요';
+      legend.innerHTML = '<span>가격 옆 %: 호가 프리미엄</span>' + [['#2563EB', '덜 비쌈'], ['#6B7280', '중간'], ['#E03131', '프리미엄 큼']].map(([c, t]) => `<span style="color:${c}">${t}</span>`).join('');
       const dm = metric === 'change' ? 'median' : metric;
       const list = getComplexIndex().map(c => ({ c, r: complexRep(c) })).filter(x => b.contains([x.r.lat, x.r.lng]))
         .sort((a, b2) => b2.c.count - a.c.count).slice(0, z >= 16 ? 70 : 35);
@@ -1328,10 +1331,10 @@
         const v = dm === 'pyeong' ? rowPyeong(r) : r.price;
         const watched = complexAreas(c).some(a => SRE.get(a.row));
         const col = tierColor(dm, v), pm = complexPremium(c);
-        const chip = pm ? `<span class="prem" style="background:${pm.cat.color}">${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</span>` : '';
+        const chip = pm ? `<em>${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</em>` : '';
         // 단지 이름은 카카오맵에 이미 표시되므로 말풍선에는 가격·프리미엄만
         placeComplex(seoulPinLayer, c, watched ? [r.lat, r.lng] : null, (la, ln) => add(la, ln,
-          `<div class="mpin mpin-tag one ${watched ? 'watch' : ''}" title="${esc(c.name)}" style="background:${col};border-color:${col}"><b>${watched ? '★ ' : ''}${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}${chip}</b></div>`,
+          `<div class="mpin mpin-tag ${watched ? 'watch' : ''}" title="${esc(c.name)}" style="--p:${pm ? premText(pm.cat) : '#1F2D50'}"><b>${watched ? '<i class="star" style="font-style:normal">★</i>' : ''}${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}${chip}</b></div>`,
           () => openComplexSheet(c, r.id), watched ? 400 : c.count));
       });
     }
@@ -1488,7 +1491,7 @@
           const val = item.gapPct == null ? '수집 대기' : `${item.gapPct >= 0 ? '+' : ''}${item.gapPct.toFixed(1)}%`;
           const cpx = getComplexIndex().find(x => x.key === cxKeyOf(item));
           const drawGap = (la, ln) => addPin(gapMarkersLayer, la, ln,
-            `<div class="mpin mpin-tag ${sel ? 'sel' : ''}" style="background:${item.gapCat.color};border-color:${item.gapCat.color}"><b>${esc(nm)} ${val}</b><span>호가 ${item.asking ? fmtEok(item.asking) : '-'} · 실거래 ${fmtEok(item.price)}</span></div>`,
+            `<div class="mpin mpin-tag ${sel ? 'sel' : ''}" style="--p:${premText(item.gapCat)}"><b>${esc(nm)}<em>${val}</em></b><span>호가 ${item.asking ? fmtEok(item.asking) : '-'} · 실거래 ${fmtEok(item.price)}</span></div>`,
             () => {
               state.selectedComplexId = item.id; renderDiscrepancy();
               const card = document.querySelector(`#discrepancy-list [data-id="${item.id}"]`);
