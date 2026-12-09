@@ -43,9 +43,15 @@ const SRE = (() => {
     return null;
   }
 
-  function ensureToken() {
+  let askToken = null;
+  const setTokenPrompt = (f) => { askToken = f; };
+  async function checkToken(t) {
+    const r = await fetch(API, { headers: { Authorization: `Bearer ${t}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
+    return r.ok;
+  }
+  async function ensureToken() {
     if (token()) return true;
-    const t = window.prompt("관심단지 저장용 GitHub 토큰을 입력하세요.\n(이 저장소 전용, Contents 쓰기 권한만)");
+    const t = askToken ? await askToken() : window.prompt("관심단지 저장용 GitHub 토큰을 입력하세요.\n(이 저장소 전용, Contents 쓰기 권한만)");
     if (!t) return false;
     try { localStorage.setItem("gh_pat", t.trim()); } catch (e) {}
     return true;
@@ -83,18 +89,18 @@ const SRE = (() => {
     const c = counts(), L = watch.limits;
     if (c.total >= L.total_max) return { ok: false, why: `관심단지는 최대 ${L.total_max}개입니다 (현재 ${c.total}개)` };
     const why = capError(fast, false); if (why) return { ok: false, why };
-    if (!ensureToken()) return { ok: false, why: "토큰이 필요합니다" };
+    if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
     const item = { id: idOf(d), gu: d.gu, dong: d.dong, name: d.name, area: `${Math.floor(parseFloat(d.area))}㎡`, areaExact: d.area, fast, zigbangId: null };
     return mutate([...watch.items, item]);
   }
   async function remove(d) {
-    if (!ensureToken()) return { ok: false, why: "토큰이 필요합니다" };
+    if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
     return mutate(watch.items.filter((x) => x.id !== idOf(d)));
   }
   async function setFast(d, fast) {
     const w = get(d);
     const why = capError(fast, w && w.fast); if (why) return { ok: false, why };
-    if (!ensureToken()) return { ok: false, why: "토큰이 필요합니다" };
+    if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
     return mutate(watch.items.map((x) => (x.id === idOf(d) ? { ...x, fast } : x)));
   }
   /* ☆ 관심 → ★ 관심(순환 수집) → ⚡ 30분 → 해제 */
@@ -106,7 +112,7 @@ const SRE = (() => {
   }
 
   return {
-    refresh, get, counts, cycle, idOf, add, remove, setFast,
+    refresh, get, counts, cycle, idOf, add, remove, setFast, setTokenPrompt, checkToken,
     get items() { return watch.items; },
     asking: (d) => asking.items[idOf(d)],
     get meta() { return asking.meta || {}; },
