@@ -22,6 +22,16 @@
       "areaExact": "84.87㎡",
       "fast": true,
       "zigbangId": null
+    },
+    {
+      "id": "영등포구|양평동3가|양평현대6차|59㎡",
+      "gu": "영등포구",
+      "dong": "양평동3가",
+      "name": "양평현대6차",
+      "area": "59㎡",
+      "areaExact": "59.98㎡",
+      "fast": true,
+      "zigbangId": null
     }
   ]
 }
