@@ -84,16 +84,35 @@ def area_key(s):
     return int(float(re.match(r"[\d.]+", str(s)).group()))
 
 
+def clean_name(s):
+    """'독립문극동(200-0)' → '독립문극동' (국토부 이름의 괄호 부분 제거)."""
+    return re.sub(r"\(.*?\)", "", s or "").strip()
+
+
 def find_zigbang_id(item):
-    """구·동·단지명으로 직방 단지번호 검색. 못 찾으면 None."""
-    j = get_json("/common/v2/search", serviceType="아파트", q=item["name"], os="web")
-    cands = [x for x in (j.get("data") or {}).get("items", []) if x.get("type") == "apartment"]
-    want = norm_name(item["name"])
-    for x in cands:
-        src = x.get("_source") or {}
-        if src.get("local2") == item["gu"] and src.get("local3") == item["dong"] \
-                and norm_name(x.get("name")) == want:
-            return x["id"]
+    """구·동·단지명으로 직방 단지번호 검색. 이름은 정확히 같으면 우선, 아니면 서로 포함되는 것. 못 찾으면 None."""
+    name = clean_name(item["name"])
+    want = norm_name(name)
+    dong_base = re.sub(r"\d+가$", "", item["dong"])  # '양평동3가' → '양평동'
+    for q in dict.fromkeys([name, f"{item['dong']} {name}"]):
+        j = get_json("/common/v2/search", serviceType="아파트", q=q, os="web")
+        cands = []
+        for x in (j.get("data") or {}).get("items", []):
+            src = x.get("_source") or {}
+            if x.get("type") != "apartment" or src.get("local2") != item["gu"]:
+                continue
+            l3 = src.get("local3") or ""
+            if not (l3 == item["dong"] or l3.startswith(dong_base)):
+                continue
+            n = norm_name(clean_name(x.get("name")))
+            score = 3 if n == want else 2 if (want in n or n in want) else 0
+            if score:
+                cands.append((score + (l3 == item["dong"]), x["id"], x.get("name")))
+        if cands:
+            cands.sort(reverse=True)
+            print("직방 후보:", item["id"], "->", cands[0][2])
+            return cands[0][1]
+        time.sleep(random.uniform(3, 6))
     return None
 
 

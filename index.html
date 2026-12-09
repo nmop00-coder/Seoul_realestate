@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- 카카오맵 (JavaScript 키: nmop00-coder.github.io 도메인에서만 동작) -->
-  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=0063a0cc71cbc0948cc125292bca27a5"></script>
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=0063a0cc71cbc0948cc125292bca27a5&libraries=services&autoload=false"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
@@ -64,6 +64,7 @@
     .mpin-tag span { display: block; font-size: 9.5px; font-weight: 600; opacity: .85; }
     .mpin-tag.one { padding: 6px 10px; border-radius: 9px; }
     .mpin-tag.one b { font-size: 12.5px; letter-spacing: -0.01em; }
+    .mpin-tag .prem { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
     .mpin-tag.watch { box-shadow: 0 0 0 2px #191F28, 0 3px 10px rgba(15,23,42,.22); }
     .mpin:hover { z-index: 1000 !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -899,7 +900,7 @@
       const gu = state.gu, d = state.dong;
       if (gu === '전체') seoulMap.setView([37.5565, 126.99], 11);
       else if (d !== '전체') { const g = dongGroups().find(x => x.gu === gu && x.dong === d); if (g) seoulMap.setView([g.lat, g.lng], 15); }
-      else { const gg = APP_DATA.seoul25Gu.find(x => x.gu === gu); if (gg) seoulMap.setView([gg.lat, gg.lng], 13); }
+      else { const gg = APP_DATA.seoul25Gu.find(x => x.gu === gu); if (gg) seoulMap.setView([gg.lat, gg.lng], 14); }
     }
     function setRegion(gu, dong = '전체', quiet = false) {
       populateGuDropdown('global-gu', gu);
@@ -1079,20 +1080,42 @@
     }
 
     // ---- 카카오맵 어댑터: 기존 코드가 쓰던 setView/getZoom/getBounds 형태 유지 ----
-    // 줌 z(웹지도 기준 11=서울 전체, 16=단지) ↔ 카카오 레벨 = 20 - z
+    // 줌 z(웹지도 기준 11=서울 전체, 15~16=단지) ↔ 카카오 레벨 = 21 - z
     const hasKakao = () => !!(window.kakao && kakao.maps && kakao.maps.Map);
+    // SDK 본체는 비동기로 로드되므로 준비될 때까지 기다림
+    const kakaoReady = new Promise(res => {
+      const go = () => (window.kakao && kakao.maps && kakao.maps.load) ? kakao.maps.load(() => res(true)) : res(false);
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+      setTimeout(() => res(hasKakao()), 15000);
+    });
+    const mapMsg = (id, t) => { document.getElementById(id).innerHTML = `<div class="map-empty">${t}</div>`; };
+    // 지도가 아직 준비 안 됐으면 기다렸다가 onReady 실행. 준비됐으면 true
+    function whenKakao(id, waitKey, onReady) {
+      if (hasKakao()) return true;
+      if (!whenKakao[waitKey]) {
+        whenKakao[waitKey] = true;
+        mapMsg(id, '지도를 불러오는 중…');
+        kakaoReady.then(ok => {
+          whenKakao[waitKey] = false;
+          if (!ok) return mapMsg(id, '지도를 불러오지 못했어요.<br/>잠시 후 새로고침해 주세요.');
+          document.getElementById(id).innerHTML = '';
+          onReady();
+        });
+      }
+      return false;
+    }
     function KMap(elId) {
       const el = document.getElementById(elId);
-      if (!hasKakao()) { el.innerHTML = '<div class="map-empty">지도를 불러오지 못했어요.<br/>잠시 후 새로고침해 주세요.</div>'; return null; }
-      const map = new kakao.maps.Map(el, { center: new kakao.maps.LatLng(37.5565, 126.99), level: 9 });
+      if (!hasKakao()) return null;
+      const map = new kakao.maps.Map(el, { center: new kakao.maps.LatLng(37.5565, 126.99), level: 10 });
       map.setMaxLevel(11);
       map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
       const handlers = [];
       kakao.maps.event.addListener(map, 'idle', () => handlers.forEach(f => f()));
       const api = {
         k: map,
-        setView([lat, lng], z) { map.setLevel(Math.max(1, Math.min(11, 20 - z))); map.setCenter(new kakao.maps.LatLng(lat, lng)); return api; },
-        getZoom() { return 20 - map.getLevel(); },
+        setView([lat, lng], z) { map.setLevel(Math.max(1, Math.min(11, 21 - z))); map.setCenter(new kakao.maps.LatLng(lat, lng)); return api; },
+        getZoom() { return 21 - map.getLevel(); },
         getBounds() {
           const bb = map.getBounds(), sw = bb.getSouthWest(), ne = bb.getNorthEast();
           return { pad(r) {
@@ -1114,11 +1137,61 @@
     }
     function KLayer(api) {
       const items = [];
-      return {
+      const layer = {
+        gen: 0,
         add(o) { o.setMap(api.k); items.push(o); return o; },
-        clearLayers() { items.forEach(o => o.setMap(null)); items.length = 0; }
+        clearLayers() { items.forEach(o => o.setMap(null)); items.length = 0; layer.gen++; }
       };
+      return layer;
     }
+    // ---- 단지 실제 위치: 카카오 장소 검색으로 찾아 기기에 저장 (data.json 좌표는 대략값) ----
+    const GEO_KEY = 'geo_v1';
+    let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
+    const geoPending = new Map(), geoQueue = []; let geoActive = 0, geoSaveT = null;
+    const cleanName = n => String(n).replace(/\(.*?\)/g, '').trim();
+    function geoSave() { clearTimeout(geoSaveT); geoSaveT = setTimeout(() => { try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {} }, 800); }
+    function geoPump() { while (geoActive < 4 && geoQueue.length) { geoActive++; geoQueue.shift()(); } }
+    function resolveLoc(c) {
+      if (c.key in geoCache) return Promise.resolve(geoCache[c.key]);
+      if (geoPending.has(c.key)) return geoPending.get(c.key);
+      if (!(window.kakao && kakao.maps.services)) return Promise.resolve(null);
+      const p = new Promise(res => {
+        geoQueue.push(() => {
+          const r0 = c.rows[0], want = normName(cleanName(c.name));
+          new kakao.maps.services.Places().keywordSearch(`${c.dong} ${cleanName(c.name)}`, (data, status) => {
+            geoActive--; geoPump();
+            const S = kakao.maps.services.Status;
+            if (status === S.ERROR) { geoPending.delete(c.key); return res(null); } // 일시 오류는 저장 안 함
+            let hit = null;
+            if (status === S.OK) {
+              const apts = data.filter(d => /아파트/.test(d.category_name || '') && (d.address_name || '').includes(c.dong));
+              hit = apts.find(d => { const n = normName(d.place_name); return n.includes(want) || want.includes(n); })
+                || apts.find(d => diceSim(normName(d.place_name), want) >= 0.5);
+            }
+            const v = hit ? [Number(hit.y), Number(hit.x)] : null;
+            geoCache[c.key] = v; geoSave(); res(v);
+          }, { location: new kakao.maps.LatLng(r0.lat, r0.lng), radius: 6000 });
+        });
+        geoPump();
+      });
+      geoPending.set(c.key, p);
+      return p;
+    }
+    // 실제 위치가 확인되면 그 자리에 그림(그 사이 지도가 다시 그려졌으면 버림). 못 찾으면 fallback 위치
+    function placeComplex(layer, c, fallback, draw) {
+      const gen = layer.gen;
+      const go = ll => { if (gen !== layer.gen) return; const p = ll || fallback; if (p) draw(p[0], p[1]); };
+      if (c.key in geoCache) go(geoCache[c.key]); else resolveLoc(c).then(go);
+    }
+    // 단지의 호가 프리미엄 (수집된 호가가 있는 평형 기준)
+    function complexPremium(c) {
+      for (const a of complexAreas(c)) {
+        const k = SRE.asking(a.row);
+        if (k && k.asking && a.row.price) { const pct = (k.asking - a.row.price) / a.row.price * 100; return { pct, cat: getGapCat(pct), row: a.row }; }
+      }
+      return null;
+    }
+
     // 우리 말풍선 HTML 을 지도 위 좌표에 올림
     function addPin(layer, lat, lng, html, onClick, zi) {
       const wrap = document.createElement('div');
@@ -1145,6 +1218,7 @@
 
     function initSeoulMap() {
       if (seoulMap) return;
+      if (!whenKakao('seoul-map', 'seoul', () => { initSeoulMap(); if (seoulMap) { if (mapFocusPending) focusSeoulMap(); renderDistricts(); } })) return;
       seoulMap = KMap('seoul-map');
       if (!seoulMap) return;
       seoulMap.setView([37.5565, 126.99], 11);
@@ -1175,7 +1249,7 @@
       seoulPolys.forEach(({ gu, poly }) => {
         const sel = state.selectedGu === gu;
         poly.setOptions({ strokeWeight: sel ? 3 : 1.2, strokeColor: sel ? '#1B64DA' : '#64748B', strokeOpacity: sel ? 0.9 : 0.55, strokeStyle: sel ? 'solid' : 'shortdash',
-          fillColor: sel ? '#3182F6' : '#64748B', fillOpacity: sel ? 0.08 : (z <= 12 ? 0.03 : 0) });
+          fillColor: sel ? '#3182F6' : '#64748B', fillOpacity: sel ? 0.08 : (z <= 13 ? 0.03 : 0) });
       });
     }
     function renderSeoulFallbackMarkers() { renderSeoulPins(); }
@@ -1213,19 +1287,18 @@
       if (metric === 'premium') {
         legend.innerHTML = [['#2F6FDB', '덜 비쌈'], ['#9AA4AF', '중간'], ['#D9434B', '프리미엄 큼']].map(([c, t]) => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${c}"></span>${t}</span>`).join('');
         const pts = [];
-        getComplexIndex().forEach(c => complexAreas(c).forEach(a => {
-          const r = a.row, k = SRE.asking(r);
-          if (!k || !k.asking || !r.price) return;
-          const pct = (k.asking - r.price) / r.price * 100, cat = getGapCat(pct);
-          const nm = c.name.length > 8 ? c.name.slice(0, 8) + '…' : c.name;
+        getComplexIndex().forEach(c => {
+          const pm = complexPremium(c);
+          if (!pm) return;
+          const r = pm.row, k = SRE.asking(r);
           pts.push([r.lat, r.lng]);
-          add(r.lat, r.lng, `<div class="mpin mpin-tag one" style="background:${cat.color};border-color:${cat.color}"><b>${esc(nm)} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</b></div>`, () => openComplexSheet(c, r.id), 10);
-        }));
+          placeComplex(seoulPinLayer, c, [r.lat, r.lng], (la, ln) => add(la, ln, `<div class="mpin mpin-tag one" style="background:${pm.cat.color};border-color:${pm.cat.color}"><b>호가 ${fmtEok(k.asking)} ${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</b></div>`, () => openComplexSheet(c, r.id), 10));
+        });
         hint.textContent = pts.length ? `호가 vs 실거래가 · 관심단지 ${pts.length}곳` : '관심단지를 등록하면 호가 프리미엄이 표시돼요';
         if (pts.length && !premiumFitted) { premiumFitted = true; seoulMap.fit(pts); }
         return;
       }
-      if (z <= 12) {
+      if (z <= 13) {
         hint.textContent = '구별 시세 · 확대하면 동별로 보여요';
         getGuComparisonData().forEach(d => {
           const v = metric === 'pyeong' ? d.pyeong : metric === 'change' ? d.chg : d.curr;
@@ -1240,7 +1313,7 @@
       if (z <= 14) {
         hint.textContent = '동별 아파트 시세 · 확대하면 단지별로 보여요';
         const dm = metric === 'change' ? 'median' : metric;
-        dongGroups().filter(g => b.contains([g.lat, g.lng])).forEach(g => {
+        dongGroups().filter(g => b.contains([g.lat, g.lng])).sort((x, y) => y.n - x.n).slice(0, 40).forEach(g => {
           const v = dm === 'pyeong' ? g.pyeong : g.median;
           add(g.lat, g.lng, `<div class="mpin mpin-bubble" style="background:${tierColor(dm, v)};padding:6px 10px;border-radius:14px"><span>${g.dong}</span><b>${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b></div>`,
             () => seoulMap.setView([g.lat, g.lng], 16));
@@ -1254,10 +1327,12 @@
       list.forEach(({ c, r }) => {
         const v = dm === 'pyeong' ? rowPyeong(r) : r.price;
         const watched = complexAreas(c).some(a => SRE.get(a.row));
-        const col = tierColor(dm, v);
-        const nm = c.name.length > 7 ? c.name.slice(0, 7) + '…' : c.name;
-        add(r.lat, r.lng, `<div class="mpin mpin-tag one ${watched ? 'watch' : ''}" style="background:${col};border-color:${col}"><b>${watched ? '★ ' : ''}${esc(nm)} ${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b></div>`,
-          () => openComplexSheet(c, r.id), watched ? 400 : c.count);
+        const col = tierColor(dm, v), pm = complexPremium(c);
+        const chip = pm ? `<span class="prem" style="background:${pm.cat.color}">${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</span>` : '';
+        // 단지 이름은 카카오맵에 이미 표시되므로 말풍선에는 가격·프리미엄만
+        placeComplex(seoulPinLayer, c, watched ? [r.lat, r.lng] : null, (la, ln) => add(la, ln,
+          `<div class="mpin mpin-tag one ${watched ? 'watch' : ''}" title="${esc(c.name)}" style="background:${col};border-color:${col}"><b>${watched ? '★ ' : ''}${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}${chip}</b></div>`,
+          () => openComplexSheet(c, r.id), watched ? 400 : c.count));
       });
     }
 
@@ -1326,6 +1401,7 @@
     // =========================================================================
     function initGapMap() {
       if (gapMap) return;
+      if (!whenKakao('gap-map', 'gap', () => { initGapMap(); if (gapMap) renderDiscrepancy(); })) return;
       gapMap = KMap('gap-map');
       if (!gapMap) return;
       gapMap.setView([37.555, 126.985], 11);
@@ -1410,13 +1486,15 @@
           const sel = state.selectedComplexId === item.id;
           const nm = item.name.length > 8 ? item.name.slice(0, 8) + '…' : item.name;
           const val = item.gapPct == null ? '수집 대기' : `${item.gapPct >= 0 ? '+' : ''}${item.gapPct.toFixed(1)}%`;
-          addPin(gapMarkersLayer, item.lat, item.lng,
+          const cpx = getComplexIndex().find(x => x.key === cxKeyOf(item));
+          const drawGap = (la, ln) => addPin(gapMarkersLayer, la, ln,
             `<div class="mpin mpin-tag ${sel ? 'sel' : ''}" style="background:${item.gapCat.color};border-color:${item.gapCat.color}"><b>${esc(nm)} ${val}</b><span>호가 ${item.asking ? fmtEok(item.asking) : '-'} · 실거래 ${fmtEok(item.price)}</span></div>`,
             () => {
               state.selectedComplexId = item.id; renderDiscrepancy();
               const card = document.querySelector(`#discrepancy-list [data-id="${item.id}"]`);
               if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }, sel ? 50 : 2);
+          if (cpx) placeComplex(gapMarkersLayer, cpx, [item.lat, item.lng], drawGap); else drawGap(item.lat, item.lng);
         });
         const fitKey = mapItems.map(x => x.id).join(',');
         if (fitKey !== gapFitKey) { gapFitKey = fitKey; gapMap.fit(mapItems.filter(x => x.lat && x.lng).map(x => [x.lat, x.lng])); }
