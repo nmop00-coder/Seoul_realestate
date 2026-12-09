@@ -349,10 +349,11 @@
             <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#8B95A1]"></i>
           </div>
           <div class="flex items-center justify-between gap-2">
-            <div class="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-[#F2F4F6] p-1">
+            <div class="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-[#F2F4F6] p-1">
               <button type="button" data-mapmetric="median" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">매매가</button>
               <button type="button" data-mapmetric="pyeong" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">평당가</button>
               <button type="button" data-mapmetric="change" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">변동률</button>
+              <button type="button" data-mapmetric="premium" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">프리미엄</button>
             </div>
             <span id="selected-gu-badge" class="cursor-pointer shrink-0 rounded-full bg-[#E8F3FF] px-3 py-1 text-xs font-bold text-[#3182F6]">전체 자치구</span>
           </div>
@@ -427,9 +428,9 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-gapstatus="all" class="gap-btn rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">전체</button>
-              <button type="button" data-gapstatus="under" class="gap-btn rounded-full bg-[#E6F9F4] px-3.5 py-1.5 text-xs font-bold text-[#00A884]">저평가 (≤-2%)</button>
+              <button type="button" data-gapstatus="under" class="gap-btn rounded-full bg-[#E8F1FF] px-3.5 py-1.5 text-xs font-bold text-[#1B57C4]">저평가 (≤-2%)</button>
               <button type="button" data-gapstatus="fair" class="gap-btn rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-bold text-[#4E5968]">적정</button>
-              <button type="button" data-gapstatus="over" class="gap-btn rounded-full bg-[#FFECEF] px-3.5 py-1.5 text-xs font-bold text-[#F04452]">고평가 (>+3%)</button>
+              <button type="button" data-gapstatus="over" class="gap-btn rounded-full bg-[#FFECEF] px-3.5 py-1.5 text-xs font-bold text-[#F04452]">프리미엄 (>+3%)</button>
             </div>
           </div>
         </details>
@@ -449,9 +450,9 @@
           <div class="mb-3 flex items-center justify-between">
             <h3 id="gap-map-title" class="text-sm font-bold text-[#191F28]">서울 전체 괴리율 지도</h3>
             <div class="flex items-center gap-2 text-[11px] font-semibold">
-              <span class="inline-flex items-center gap-1 text-[#00A884]"><span class="h-2 w-2 rounded-full bg-[#00B894]"></span>저평가</span>
+              <span class="inline-flex items-center gap-1 text-[#1B57C4]"><span class="h-2 w-2 rounded-full bg-[#2F6FDB]"></span>저평가</span>
               <span class="inline-flex items-center gap-1 text-[#4E5968]"><span class="h-2 w-2 rounded-full bg-[#8B95A1]"></span>적정</span>
-              <span class="inline-flex items-center gap-1 text-[#F04452]"><span class="h-2 w-2 rounded-full bg-[#F04452]"></span>고평가</span>
+              <span class="inline-flex items-center gap-1 text-[#F04452]"><span class="h-2 w-2 rounded-full bg-[#F04452]"></span>프리미엄</span>
             </div>
           </div>
           <div id="gap-map" class="w-full overflow-hidden rounded-2xl border border-[#F2F4F6]" style="height: 320px;"></div>
@@ -924,8 +925,8 @@
 
     function renderAllActive() {
       renderBriefing();
-      if (seoulMap) renderDistricts();
-      if (gapMap) renderDiscrepancy();
+      if (seoulMap || state.activeTab === 'districts') renderDistricts();
+      if (gapMap || state.activeTab === 'discrepancy') renderDiscrepancy();
     }
 
     // =========================================================================
@@ -1155,7 +1156,7 @@
         .catch(() => {});
     }
 
-    let seoulPolys = null;
+    let seoulPolys = null, premiumFitted = false;
     function renderSeoulGeoLayer(geo) {
       cachedSeoulGeojson = geo;
       if (!seoulMap) return;
@@ -1209,6 +1210,21 @@
       const add = (lat, lng, html, onClick, zi) => addPin(seoulPinLayer, lat, lng, html, onClick, zi);
       if (cachedSeoulGeojson) renderSeoulGeoLayer(cachedSeoulGeojson);
 
+      if (metric === 'premium') {
+        legend.innerHTML = [['#2F6FDB', '덜 비쌈'], ['#9AA4AF', '중간'], ['#D9434B', '프리미엄 큼']].map(([c, t]) => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${c}"></span>${t}</span>`).join('');
+        const pts = [];
+        getComplexIndex().forEach(c => complexAreas(c).forEach(a => {
+          const r = a.row, k = SRE.asking(r);
+          if (!k || !k.asking || !r.price) return;
+          const pct = (k.asking - r.price) / r.price * 100, cat = getGapCat(pct);
+          const nm = c.name.length > 8 ? c.name.slice(0, 8) + '…' : c.name;
+          pts.push([r.lat, r.lng]);
+          add(r.lat, r.lng, `<div class="mpin mpin-tag one" style="background:${cat.color};border-color:${cat.color}"><b>${esc(nm)} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</b></div>`, () => openComplexSheet(c, r.id), 10);
+        }));
+        hint.textContent = pts.length ? `호가 vs 실거래가 · 관심단지 ${pts.length}곳` : '관심단지를 등록하면 호가 프리미엄이 표시돼요';
+        if (pts.length && !premiumFitted) { premiumFitted = true; seoulMap.fit(pts); }
+        return;
+      }
       if (z <= 12) {
         hint.textContent = '구별 시세 · 확대하면 동별로 보여요';
         getGuComparisonData().forEach(d => {
@@ -1327,9 +1343,9 @@
 
     function getGapCat(pct) {
       if (pct == null) return { key: 'wait', label: '수집 대기', color: '#8B95A1', badge: 'bg-[#F2F4F6] text-[#6B7684]' };
-      if (pct <= -2) return { key: 'under', label: '저평가', color: '#00B894', badge: 'bg-[#E6F9F4] text-[#00A884]' };
-      if (pct <= 3) return { key: 'fair', label: '적정', color: '#8B95A1', badge: 'bg-[#F2F4F6] text-[#4E5968]' };
-      return { key: 'over', label: '고평가', color: '#F04452', badge: 'bg-[#FFECEF] text-[#F04452]' };
+      if (pct <= -2) return { key: 'under', label: '저평가', color: '#2F6FDB', badge: 'bg-[#E8F1FF] text-[#1B57C4]' };
+      if (pct <= 3) return { key: 'fair', label: '적정', color: '#9AA4AF', badge: 'bg-[#F2F4F6] text-[#4E5968]' };
+      return { key: 'over', label: '프리미엄', color: '#D9434B', badge: 'bg-[#FFECEF] text-[#D9434B]' };
     }
 
     function openAskingModal(item) {
@@ -1381,7 +1397,7 @@
       document.getElementById('gap-filter-summary').textContent = `${state.cash.toFixed(1)}억 · ${finLabel}${stLabel}`;
       const cnt = k => items.filter(x => x.gapCat.key === k).length;
       document.getElementById('gap-summary').innerHTML = items.length
-        ? `<span class="rounded-full bg-[#E6F9F4] px-2.5 py-1 text-[#00A884]">저평가 ${cnt('under')}</span><span class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#4E5968]">적정 ${cnt('fair')}</span><span class="rounded-full bg-[#FFECEF] px-2.5 py-1 text-[#F04452]">고평가 ${cnt('over')}</span>${state.pinRowId ? '<button type="button" id="btn-unpin" class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#6B7684]">검색 고정 해제 ✕</button>' : ''}`
+        ? `<span class="rounded-full bg-[#E8F1FF] px-2.5 py-1 text-[#1B57C4]">저평가 ${cnt('under')}</span><span class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#4E5968]">적정 ${cnt('fair')}</span><span class="rounded-full bg-[#FFECEF] px-2.5 py-1 text-[#F04452]">프리미엄 ${cnt('over')}</span>${state.pinRowId ? '<button type="button" id="btn-unpin" class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#6B7684]">검색 고정 해제 ✕</button>' : ''}`
         : '';
       const unpin = document.getElementById('btn-unpin');
       if (unpin) unpin.addEventListener('click', () => { state.pinRowId = null; renderDiscrepancy(); });
@@ -1652,7 +1668,7 @@
       openComplexSheet(c, r.id);
     });
     document.querySelectorAll('.map-metric-btn').forEach(b => b.addEventListener('click', () => {
-      state.districtMetric = b.dataset.mapmetric;
+      state.districtMetric = b.dataset.mapmetric; premiumFitted = false;
       document.getElementById('district-metric').value = state.districtMetric;
       renderDistricts();
     }));
