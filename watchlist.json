@@ -1,17 +1,27 @@
 {
- "limits": {
-  "total_max": 200,
-  "fast_max": 20
- },
- "items": [
-  {
-   "id": "양천구|신정동|신트리1|49㎡",
-   "gu": "양천구",
-   "dong": "신정동",
-   "name": "신트리1",
-   "area": "49㎡",
-   "fast": true,
-   "zigbangId": 786
-  }
- ]
+  "limits": {
+    "total_max": 200,
+    "fast_max": 20
+  },
+  "items": [
+    {
+      "id": "양천구|신정동|신트리1|49㎡",
+      "gu": "양천구",
+      "dong": "신정동",
+      "name": "신트리1",
+      "area": "49㎡",
+      "fast": true,
+      "zigbangId": 786
+    },
+    {
+      "id": "서대문구|현저동|독립문극동(200-0)|84㎡",
+      "gu": "서대문구",
+      "dong": "현저동",
+      "name": "독립문극동(200-0)",
+      "area": "84㎡",
+      "areaExact": "84.87㎡",
+      "fast": true,
+      "zigbangId": null
+    }
+  ]
 }
