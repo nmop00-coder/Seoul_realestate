@@ -32,6 +32,16 @@
       "areaExact": "59.98㎡",
       "fast": true,
       "zigbangId": null
+    },
+    {
+      "id": "영등포구|양평동3가|거성파스텔|59㎡",
+      "gu": "영등포구",
+      "dong": "양평동3가",
+      "name": "거성파스텔",
+      "area": "59㎡",
+      "areaExact": "59.96㎡",
+      "fast": true,
+      "zigbangId": null
     }
   ]
 }
