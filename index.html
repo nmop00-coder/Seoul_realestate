@@ -1146,33 +1146,50 @@
       return layer;
     }
     // ---- 단지 실제 위치: 카카오 장소 검색으로 찾아 기기에 저장 (data.json 좌표는 대략값) ----
-    const GEO_KEY = 'geo_v1';
+    const GEO_KEY = 'geo_v2';
     let geoCache = {}; try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) {}
     const geoPending = new Map(), geoQueue = []; let geoActive = 0, geoSaveT = null;
     const cleanName = n => String(n).replace(/\(.*?\)/g, '').trim();
     function geoSave() { clearTimeout(geoSaveT); geoSaveT = setTimeout(() => { try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {} }, 800); }
-    function geoPump() { while (geoActive < 4 && geoQueue.length) { geoActive++; geoQueue.shift()(); } }
+    // 카카오 장소 검색은 너무 빠르게 부르면 오류가 나므로 2개씩, 사이에 잠깐 쉼
+    function geoPump() { while (geoActive < 2 && geoQueue.length) { geoActive++; geoQueue.shift()(); } }
+    const geoDone = () => setTimeout(() => { geoActive--; geoPump(); }, 120);
+    let geoRerenderT = null;
+    // 위치가 새로 확인되면 잠시 뒤 지도를 다시 그려 빈자리를 채움
+    function geoRerenderSoon() {
+      clearTimeout(geoRerenderT);
+      geoRerenderT = setTimeout(() => { if (seoulMap && state.activeTab === 'districts' && seoulMap.getZoom() >= 15) renderSeoulPins(); }, 700);
+    }
+    // 국토부 이름 ↔ 카카오 장소명 매칭 ('당산대우' ↔ '대우아파트', '당산동2가' ↔ '당산동')
+    function matchPlace(c, data) {
+      const dongBase = c.dong.replace(/\d+가$/, ''), stem = dongBase.replace(/동$/, '');
+      const want = normName(cleanName(c.name)), want2 = want.startsWith(stem) ? want.slice(stem.length) : want;
+      const apts = data.filter(d => /주거시설 > 아파트$/.test(d.category_name || '') && (d.address_name || '').includes(dongBase));
+      const nn = d => normName(cleanName(d.place_name).replace(/\s/g, ''));
+      return apts.find(d => { const n = nn(d); return n === want || n === want2; })
+        || apts.find(d => { const n = nn(d); return n.length >= 2 && (n.includes(want) || want.includes(n) || (want2.length >= 2 && (n.includes(want2) || want2.includes(n)))); })
+        || apts.find(d => diceSim(nn(d), want) >= 0.5 || diceSim(nn(d), want2) >= 0.6) || null;
+    }
     function resolveLoc(c) {
       if (c.key in geoCache) return Promise.resolve(geoCache[c.key]);
       if (geoPending.has(c.key)) return geoPending.get(c.key);
       if (!(window.kakao && kakao.maps.services)) return Promise.resolve(null);
       const p = new Promise(res => {
-        geoQueue.push(() => {
-          const r0 = c.rows[0], want = normName(cleanName(c.name));
-          new kakao.maps.services.Places().keywordSearch(`${c.dong} ${cleanName(c.name)}`, (data, status) => {
-            geoActive--; geoPump();
+        const job = (retry) => () => {
+          const r0 = c.rows[0];
+          new kakao.maps.services.Places().keywordSearch(`${c.dong.replace(/\d+가$/, '')} ${cleanName(c.name)}`, (data, status) => {
+            geoDone();
             const S = kakao.maps.services.Status;
-            if (status === S.ERROR) { geoPending.delete(c.key); return res(null); } // 일시 오류는 저장 안 함
-            let hit = null;
-            if (status === S.OK) {
-              const apts = data.filter(d => /아파트/.test(d.category_name || '') && (d.address_name || '').includes(c.dong));
-              hit = apts.find(d => { const n = normName(d.place_name); return n.includes(want) || want.includes(n); })
-                || apts.find(d => diceSim(normName(d.place_name), want) >= 0.5);
+            if (status === S.ERROR) {  // 일시 오류: 한 번 더 시도, 그래도 안 되면 저장하지 않음(다음에 다시 검색)
+              if (retry) { setTimeout(() => { geoQueue.push(job(false)); geoPump(); }, 1500); return; }
+              geoPending.delete(c.key); return res(null);
             }
+            const hit = status === S.OK ? matchPlace(c, data) : null;
             const v = hit ? [Number(hit.y), Number(hit.x)] : null;
-            geoCache[c.key] = v; geoSave(); res(v);
+            geoCache[c.key] = v; geoSave(); res(v); geoRerenderSoon();
           }, { location: new kakao.maps.LatLng(r0.lat, r0.lng), radius: 6000 });
-        });
+        };
+        geoQueue.push(job(true));
         geoPump();
       });
       geoPending.set(c.key, p);
@@ -1325,15 +1342,22 @@
       hint.textContent = '단지를 누르면 상세 정보가 열려요';
       legend.innerHTML = '<span>가격 옆 %: 호가 프리미엄</span>' + [['#2563EB', '덜 비쌈'], ['#6B7280', '중간'], ['#E03131', '프리미엄 큼']].map(([c, t]) => `<span style="color:${c}">${t}</span>`).join('');
       const dm = metric === 'change' ? 'median' : metric;
-      const list = getComplexIndex().map(c => ({ c, r: complexRep(c) })).filter(x => b.contains([x.r.lat, x.r.lng]))
-        .sort((a, b2) => b2.c.count - a.c.count).slice(0, z >= 16 ? 70 : 35);
+      const bWide = seoulMap.getBounds().pad(0.6);
+      const ctr = seoulMap.k.getCenter(), cy = ctr.getLat(), cx = ctr.getLng();
+      const posOf = x => geoCache[x.c.key] || [x.r.lat, x.r.lng];
+      const cands = getComplexIndex().map(c => ({ c, r: complexRep(c), w: complexAreas(c).some(a => SRE.get(a.row)) })).filter(x => {
+        const g = geoCache[x.c.key];
+        return g ? b.contains(g) : g === undefined ? bWide.contains([x.r.lat, x.r.lng]) : (x.w && b.contains([x.r.lat, x.r.lng]));
+      }).map(x => { const p = posOf(x); return { ...x, d: (p[0] - cy) ** 2 + ((p[1] - cx) * 0.8) ** 2 }; })
+        .sort((a, b2) => (b2.w - a.w) || (a.d - b2.d));   // 관심단지 먼저, 그다음 화면 중심에서 가까운 순
+      const list = cands.slice(0, z >= 16 ? 70 : 45);
       list.forEach(({ c, r }) => {
         const v = dm === 'pyeong' ? rowPyeong(r) : r.price;
         const watched = complexAreas(c).some(a => SRE.get(a.row));
         const col = tierColor(dm, v), pm = complexPremium(c);
         const chip = pm ? `<em>${pm.pct >= 0 ? '+' : ''}${pm.pct.toFixed(1)}%</em>` : '';
         // 단지 이름은 카카오맵에 이미 표시되므로 말풍선에는 가격·프리미엄만
-        placeComplex(seoulPinLayer, c, watched ? [r.lat, r.lng] : null, (la, ln) => add(la, ln,
+        placeComplex(seoulPinLayer, c, watched ? [r.lat, r.lng] : null, (la, ln) => b.contains([la, ln]) && add(la, ln,
           `<div class="mpin mpin-tag ${watched ? 'watch' : ''}" title="${esc(c.name)}" style="--p:${pm ? premText(pm.cat) : '#1F2D50'}"><b>${watched ? '<i class="star" style="font-style:normal">★</i>' : ''}${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}${chip}</b></div>`,
           () => openComplexSheet(c, r.id), watched ? 400 : c.count));
       });
