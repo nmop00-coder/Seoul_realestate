@@ -106,7 +106,8 @@ const SRE = (() => {
   }
 
   return {
-    refresh, get, counts, cycle, idOf,
+    refresh, get, counts, cycle, idOf, add, remove, setFast,
+    get items() { return watch.items; },
     asking: (d) => asking.items[idOf(d)],
     get meta() { return asking.meta || {}; },
     get limits() { return watch.limits; },
