@@ -15,6 +15,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
@@ -50,8 +53,8 @@
     .suggest-item:hover, .suggest-item:active { background: #F2F4F6; }
     .mpin { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
     .mpin-bubble { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9999px; color: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.22); border: 2px solid #fff; line-height: 1.15; text-align: center; }
-    .mpin-bubble b { font-size: 13px; font-weight: 800; }
-    .mpin-bubble span { font-size: 10.5px; font-weight: 600; opacity: .9; }
+    .mpin-bubble b { font-size: 11.5px; font-weight: 800; }
+    .mpin-bubble span { font-size: 9.5px; font-weight: 600; opacity: .9; }
     .mpin-bubble.sel { outline: 3px solid #191F28; outline-offset: 1px; }
     .mpin-tag { transform: translate(-50%, calc(-100% - 6px)); border-radius: 10px; color: #fff; padding: 3px 7px 4px; box-shadow: 0 3px 10px rgba(15,23,42,.22); line-height: 1.1; text-align: center; }
     .mpin-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
@@ -1050,6 +1053,35 @@
       return '#00B894';
     }
 
+    // 배경 지도: OpenFreeMap Liberty(무료·키 불필요, 한글 지명). WebGL 이 안 되면 OSM 타일로 대체
+    function addBaseMap(map) {
+      try {
+        if (!window.maplibregl || !L.maplibreGL || !maplibregl.supported || !maplibregl.supported()) throw new Error('no gl');
+        const gl = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', attribution: '&copy; OpenFreeMap &copy; OpenStreetMap' }).addTo(map);
+        const m = gl.getMaplibreMap();
+        // 지도 아이콘: 지하철역 · 학교 · 대형마트/백화점 · 병원만 남김
+        const NM = ['coalesce', ['get', 'name:ko'], ['get', 'name'], ''];
+        const has = s => ['in', s, NM];
+        const KEEP = ['any',
+          ['==', ['get', 'class'], 'railway'],
+          ['all', ['in', ['get', 'class'], ['literal', ['school', 'college']]], ['!=', ['get', 'subclass'], 'kindergarten'], ['!=', NM, ''], ['!', has('학원')]],
+          ['in', ['get', 'subclass'], ['literal', ['department_store', 'mall']]],
+          ['all', ['any', ...['이마트', '홈플러스', '롯데마트', '코스트코', '트레이더스', '하나로마트', '백화점'].map(has)], ['!', has('익스프레스')], ['!', has('에브리데이')], ['!', has('이마트24')]],
+          ['all', ['==', ['get', 'subclass'], 'hospital'], ['!=', NM, ''], ['!', has('의원')], ['!', has('요양')]]
+        ];
+        m.once('load', () => {
+          m.getStyle().layers.forEach(l => {
+            if (l['source-layer'] === 'poi') { try { m.setFilter(l.id, KEEP); } catch (e) {} }
+            if (l.type === 'symbol' && m.getLayoutProperty(l.id, 'text-field')) {
+              try { m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name']]); } catch (e) {}
+            }
+          });
+        });
+      } catch (e) {
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(map);
+      }
+    }
+
     // ---- 지도 (호갱노노식: 구 → 동 → 단지) ----
     let seoulPinLayer = null;
     const PYEONG = 3.3058;
@@ -1069,9 +1101,7 @@
       if (seoulMap) return;
       seoulMap = L.map('seoul-map', { zoomControl: false, minZoom: 10, maxZoom: 18 }).setView([37.5565, 126.99], 11);
       L.control.zoom({ position: 'topright' }).addTo(seoulMap);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19
-      }).addTo(seoulMap);
+      addBaseMap(seoulMap);
       seoulFallbackLayer = L.layerGroup().addTo(seoulMap);
       seoulPinLayer = L.layerGroup().addTo(seoulMap);
       seoulMap.on('zoomend moveend', renderSeoulPins);
@@ -1136,7 +1166,7 @@
           const v = metric === 'pyeong' ? d.pyeong : metric === 'change' ? d.chg : d.curr;
           const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? `${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%` : fmtEok(d.curr);
           const sel = state.selectedGu === d.gu;
-          add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="background:${tierColor(metric, v)};width:66px;height:66px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
+          add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="background:${tierColor(metric, v)};width:50px;height:50px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
             () => { state.selectedGu = d.gu; seoulMap.setView([d.lat, d.lng], 14); renderDistricts(); }, sel ? 500 : 0);
         });
         return;
@@ -1234,9 +1264,7 @@
     function initGapMap() {
       if (gapMap) return;
       gapMap = L.map('gap-map').setView([37.555, 126.985], 11);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri', maxZoom: 18
-      }).addTo(gapMap);
+      addBaseMap(gapMap);
       gapMarkersLayer = L.layerGroup().addTo(gapMap);
     }
 
