@@ -1,47 +1,47 @@
 {
-  "limits": {
-    "total_max": 200,
-    "fast_max": 20
+ "limits": {
+  "total_max": 200,
+  "fast_max": 20
+ },
+ "items": [
+  {
+   "id": "양천구|신정동|신트리1|49㎡",
+   "gu": "양천구",
+   "dong": "신정동",
+   "name": "신트리1",
+   "area": "49㎡",
+   "fast": true,
+   "zigbangId": 786
   },
-  "items": [
-    {
-      "id": "양천구|신정동|신트리1|49㎡",
-      "gu": "양천구",
-      "dong": "신정동",
-      "name": "신트리1",
-      "area": "49㎡",
-      "fast": true,
-      "zigbangId": 786
-    },
-    {
-      "id": "서대문구|현저동|독립문극동(200-0)|84㎡",
-      "gu": "서대문구",
-      "dong": "현저동",
-      "name": "독립문극동(200-0)",
-      "area": "84㎡",
-      "areaExact": "84.87㎡",
-      "fast": true,
-      "zigbangId": null
-    },
-    {
-      "id": "영등포구|양평동3가|양평현대6차|59㎡",
-      "gu": "영등포구",
-      "dong": "양평동3가",
-      "name": "양평현대6차",
-      "area": "59㎡",
-      "areaExact": "59.98㎡",
-      "fast": true,
-      "zigbangId": null
-    },
-    {
-      "id": "영등포구|양평동3가|거성파스텔|59㎡",
-      "gu": "영등포구",
-      "dong": "양평동3가",
-      "name": "거성파스텔",
-      "area": "59㎡",
-      "areaExact": "59.96㎡",
-      "fast": true,
-      "zigbangId": null
-    }
-  ]
+  {
+   "id": "서대문구|현저동|독립문극동(200-0)|84㎡",
+   "gu": "서대문구",
+   "dong": "현저동",
+   "name": "독립문극동(200-0)",
+   "area": "84㎡",
+   "areaExact": "84.87㎡",
+   "fast": true,
+   "zigbangId": null
+  },
+  {
+   "id": "영등포구|양평동3가|양평현대6차|59㎡",
+   "gu": "영등포구",
+   "dong": "양평동3가",
+   "name": "양평현대6차",
+   "area": "59㎡",
+   "areaExact": "59.98㎡",
+   "fast": true,
+   "zigbangId": null
+  },
+  {
+   "id": "영등포구|양평동3가|거성파스텔|59㎡",
+   "gu": "영등포구",
+   "dong": "양평동3가",
+   "name": "거성파스텔",
+   "area": "59㎡",
+   "areaExact": "59.96㎡",
+   "fast": true,
+   "zigbangId": 2889
+  }
+ ]
 }
