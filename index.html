@@ -700,6 +700,11 @@
           <div><div class="text-[10px] font-medium text-[#8B95A1]">최근 실거래</div><div class="tabular-nums mt-0.5 text-base font-extrabold text-[#333D4B]">${fmtEok(row.price)}</div><div class="text-[10px] text-[#8B95A1]">${esc((row.date || '').slice(2))}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 text-base font-extrabold text-[#191F28]">${hasAsk ? fmtEok(row.asking) : '-'}</div><div class="text-[10px] text-[#8B95A1]">${askSub}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">괴리율</div>${cat ? `<div class="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold ${cat.badge}">${cat.label} ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(1)}%</div>` : '<div class="mt-0.5 text-base font-extrabold text-[#8B95A1]">-</div>'}</div>
+        </div>
+        <div class="mt-2 grid grid-cols-3 gap-2 rounded-2xl bg-[#F8FAFC] p-3 text-center">
+          <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#00A884]">${row.jeonse ? fmtEok(row.jeonse) : '-'}</div></div>
+          <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가율</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse && row.price ? Math.round(row.jeonse / row.price * 100) + '%' : '-'}</div></div>
+          <div><div class="text-[10px] font-medium text-[#8B95A1]">갭(매매-전세)</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse ? fmtEok(Math.max(0, row.price - row.jeonse)) : '-'}</div></div>
         </div>`;
       const cn = SRE.counts(), L = SRE.limits;
       const btn = (id, cls, txt) => `<button type="button" id="${id}" class="w-full rounded-2xl py-3.5 text-sm font-bold ${cls}">${txt}</button>`;
@@ -929,7 +934,7 @@
         mContainer.innerHTML = visible.map(item => {
           const jRatio = (item.price > 0 && item.jeonse > 0) ? Math.round((item.jeonse / item.price) * 100) : 0;
           return `
-            <div class="rounded-2xl border border-[#F2F4F6] bg-[#FAFBFD] p-3.5 transition active:scale-[0.99]">
+            <div class="open-detail cursor-pointer rounded-2xl border border-[#F2F4F6] bg-[#FAFBFD] p-3.5 transition active:scale-[0.99]" data-open-id="${item.id}">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
@@ -956,7 +961,7 @@
       const tbody = document.getElementById('briefing-table-body');
       let rowsHtml = visible.length
         ? visible.map(item => `
-            <tr class="hover:bg-[#F8FAFC]">
+            <tr class="open-detail cursor-pointer hover:bg-[#F8FAFC]" data-open-id="${item.id}">
               <td class="px-3 py-3 text-[#4E5968]"><span class="font-bold text-[#191F28]">${item.gu || ''}</span> ${item.dong || ''}</td>
               <td class="px-3 py-3 font-bold text-[#191F28]">${item.name} ${starBtn(item)}</td>
               <td class="px-3 py-3 text-[#8B95A1]">${item.area}</td>
@@ -1437,6 +1442,16 @@
       if (e.target.id === 'complex-sheet') closeComplexSheet();
       const b = e.target.closest('.cx-area');
       if (b) { cxState.floor = Number(b.dataset.floor); renderComplexSheet(); }
+    });
+    document.addEventListener('click', e => {
+      if (e.target.closest('.star-btn')) return;
+      const r = e.target.closest('.open-detail');
+      if (!r) return;
+      const item = getBriefingList().find(x => String(x.id) === r.dataset.openId);
+      if (!item) return;
+      if (item.type !== '아파트 매매') { showToast('아파트 매매 단지만 상세·관심 등록이 가능해요'); return; }
+      const c = getComplexIndex().find(x => x.key === cxKeyOf(item));
+      if (c) openComplexSheet(c, item.id);
     });
     // 토큰 설정 시트
     (function () {
