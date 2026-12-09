@@ -40,10 +40,13 @@
       body { padding-bottom: 2.5rem; }
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* 평면 표면: 그림자 대신 1px 선 */
+    .shadow-xs, .shadow-2xs, .shadow-sm { box-shadow: none !important; }
+    .region-select { appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234E5968' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center; padding-right: 26px; }
     .card-surface {
       background: #FFFFFF;
-      border-radius: 24px;
-      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
+      border-radius: 20px;
+      border: 1px solid #E9ECEF;
     }
     .hero-gradient {
       background: linear-gradient(135deg, #1E293B 0%, #1D4ED8 55%, #3182F6 100%);
@@ -60,7 +63,7 @@
     .mpin-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
     .mpin-tag b { display: block; font-size: 12px; font-weight: 800; }
     .mpin-tag span { display: block; font-size: 9.5px; font-weight: 600; opacity: .85; }
-    .mpin-tag.watch { box-shadow: 0 0 0 2px #FBBF24, 0 3px 10px rgba(15,23,42,.22); }
+    .mpin-tag.watch { box-shadow: 0 0 0 2px #191F28, 0 3px 10px rgba(15,23,42,.22); }
     .mpin:hover { z-index: 1000 !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -166,9 +169,7 @@
   <header class="sticky top-0 z-30 bg-[#F2F4F6]/90 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
       <div class="flex min-w-0 items-center gap-2.5">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3182F6] to-[#1E3A8A] text-white shadow-sm">
-          <i data-lucide="building-2" class="h-4.5 w-4.5"></i>
-        </div>
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#191F28] text-[15px] font-extrabold text-white">서</div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="truncate text-[17px] font-extrabold tracking-tight text-[#191F28]">서울부동산 AI</h1>
@@ -193,6 +194,13 @@
       </div>
     </div>
 
+    <!-- 전역 지역 선택: 세 탭이 같은 지역을 봅니다 -->
+    <div class="mx-auto flex max-w-6xl items-center gap-2 px-4 pb-2.5 sm:px-6">
+      <select id="global-gu" class="region-select rounded-xl border border-[#E5E8EB] py-2 pl-3 text-[13px] font-bold text-[#191F28] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
+      <select id="global-dong" class="region-select rounded-xl border border-[#E5E8EB] py-2 pl-3 text-[13px] font-semibold text-[#4E5968] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
+      <button id="global-reset" type="button" class="hidden rounded-xl px-2.5 py-2 text-xs font-semibold text-[#8B95A1] hover:text-[#191F28]">초기화</button>
+    </div>
+
     <!-- Desktop Segmented Tabs -->
     <div class="mx-auto hidden max-w-6xl px-6 pb-3 sm:block">
       <nav class="inline-flex gap-1 rounded-2xl bg-[#E5E8EB]/80 p-1">
@@ -208,48 +216,22 @@
          TAB 1: 서울 구·동 실거래 브리핑
     ========================================================== -->
     <section id="tab-briefing" class="space-y-4">
-      <!-- Hero Summary Card -->
-      <div class="hero-gradient relative overflow-hidden rounded-[28px] p-5 text-white shadow-lg sm:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
-              <i data-lucide="map-pin" class="h-3.5 w-3.5 text-[#5EEAD4]"></i>
-              <span id="hero-scope-label">서울 전체 (25개구)</span>
-            </div>
-            <p class="mt-3 text-xs font-medium text-white/75">선택 지역 중위 실거래가</p>
-            <div class="mt-0.5 flex items-baseline gap-2.5">
-              <span id="kpi-median" class="tabular-nums text-3xl font-extrabold tracking-tight sm:text-4xl">-</span>
-              <span id="kpi-count-pill" class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white/95">0건 거래</span>
-            </div>
-          </div>
-          <div class="hidden text-right sm:block">
-            <p class="text-xs text-white/70">최고가 거래 단지</p>
-            <p id="kpi-top-complex-desktop" class="mt-1 text-lg font-bold">-</p>
-            <p id="kpi-top-price-desktop" class="tabular-nums text-sm font-semibold text-[#5EEAD4]">-</p>
-          </div>
+      <!-- 요약 -->
+      <div class="card-surface p-5">
+        <div class="flex items-baseline justify-between gap-3">
+          <p id="hero-scope-label" class="truncate text-sm font-bold text-[#4E5968]">서울 전체</p>
+          <span id="kpi-count-pill" class="tabular-nums shrink-0 text-xs font-medium text-[#8B95A1]">0건 거래</span>
         </div>
-
-        <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <div class="rounded-2xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
-            <p class="text-[11px] text-white/70">평균 전세가율</p>
-            <p id="kpi-jeonse-ratio" class="tabular-nums mt-0.5 text-base font-bold text-[#5EEAD4]">-</p>
-          </div>
-          <div class="rounded-2xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
-            <p class="text-[11px] text-white/70">조회 단지 수</p>
-            <p id="kpi-complex-count" class="tabular-nums mt-0.5 text-base font-bold text-white">-</p>
-          </div>
-          <div class="col-span-2 rounded-2xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:hidden">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] text-white/70">최고가 단지</span>
-              <span id="kpi-top-price" class="tabular-nums text-xs font-bold text-[#5EEAD4]">-</span>
-            </div>
-            <p id="kpi-top-complex" class="mt-0.5 truncate text-sm font-bold text-white">-</p>
-          </div>
-          <div class="hidden rounded-2xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:block">
-            <p class="text-[11px] text-white/70">총 실거래 건수</p>
-            <p id="kpi-count" class="tabular-nums mt-0.5 text-base font-bold text-white">-</p>
-          </div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpi-median" class="tabular-nums text-[34px] font-extrabold tracking-[-0.03em] text-[#191F28]">-</span>
+          <span class="text-sm font-semibold text-[#8B95A1]">중위 실거래가</span>
         </div>
+        <dl class="mt-4 grid grid-cols-3 gap-3 border-t border-[#F2F4F6] pt-3.5">
+          <div><dt class="text-[11px] font-medium text-[#8B95A1]">평균 전세가율</dt><dd id="kpi-jeonse-ratio" class="tabular-nums mt-0.5 text-[15px] font-bold text-[#191F28]">-</dd></div>
+          <div><dt class="text-[11px] font-medium text-[#8B95A1]">거래 단지</dt><dd id="kpi-complex-count" class="tabular-nums mt-0.5 text-[15px] font-bold text-[#191F28]">-</dd></div>
+          <button type="button" id="kpi-top-btn" class="min-w-0 text-left"><span class="block text-[11px] font-medium text-[#8B95A1]">최고가</span><span id="kpi-top-price" class="tabular-nums mt-0.5 block text-[15px] font-bold text-[#191F28]">-</span><span id="kpi-top-complex" class="block truncate text-[11px] font-medium text-[#3182F6]">-</span></button>
+        </dl>
+        <span id="kpi-count" class="hidden"></span><span id="kpi-top-complex-desktop" class="hidden"></span><span id="kpi-top-price-desktop" class="hidden"></span>
       </div>
 
       <!-- Filter Card -->
@@ -261,10 +243,10 @@
         </div>
 
         <!-- District / Dong / Period selectors -->
-        <div class="grid grid-cols-3 gap-2">
-          <select id="filter-gu" class="rounded-xl bg-[#E8F3FF] px-3 py-2.5 text-xs font-bold text-[#1B64DA] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
-          <select id="filter-dong" class="rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
-          <select id="filter-period" class="rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]">
+        <div class="flex gap-2">
+          <select id="filter-gu" class="hidden rounded-xl bg-[#E8F3FF] px-3 py-2.5 text-xs font-bold text-[#1B64DA] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
+          <select id="filter-dong" class="hidden rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
+          <select id="filter-period" class="w-full rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]">
             <option value="ALL" selected>전체 기간</option>
             <option value="2026H2">2026 하반기</option>
             <option value="2026Q2">2026 4~6월</option>
@@ -371,7 +353,7 @@
               <button type="button" data-mapmetric="pyeong" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">평당가</button>
               <button type="button" data-mapmetric="change" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">변동률</button>
             </div>
-            <span id="selected-gu-badge" class="shrink-0 rounded-full bg-[#E8F3FF] px-3 py-1 text-xs font-bold text-[#3182F6]">전체 자치구</span>
+            <span id="selected-gu-badge" class="cursor-pointer shrink-0 rounded-full bg-[#E8F3FF] px-3 py-1 text-xs font-bold text-[#3182F6]">전체 자치구</span>
           </div>
         </div>
         <div class="relative">
@@ -423,7 +405,7 @@
         <details id="gap-filters" class="rounded-2xl bg-[#F8FAFC]">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-bold text-[#4E5968]"><span>조건 설정</span><span id="gap-filter-summary" class="truncate font-semibold text-[#3182F6]"></span></summary>
           <div class="space-y-4 p-4 pt-1">
-            <div class="grid grid-cols-2 gap-2">
+            <div class="hidden">
               <select id="gap-filter-gu" class="rounded-xl bg-[#E8F3FF] px-3 py-2.5 text-xs font-bold text-[#1B64DA] focus:outline-none"></select>
               <select id="gap-filter-dong" class="rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none"></select>
             </div>
@@ -445,7 +427,7 @@
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-gapstatus="all" class="gap-btn rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">전체</button>
               <button type="button" data-gapstatus="under" class="gap-btn rounded-full bg-[#E6F9F4] px-3.5 py-1.5 text-xs font-bold text-[#00A884]">저평가 (≤-2%)</button>
-              <button type="button" data-gapstatus="fair" class="gap-btn rounded-full bg-[#FFF7E6] px-3.5 py-1.5 text-xs font-bold text-[#D97706]">적정</button>
+              <button type="button" data-gapstatus="fair" class="gap-btn rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-bold text-[#4E5968]">적정</button>
               <button type="button" data-gapstatus="over" class="gap-btn rounded-full bg-[#FFECEF] px-3.5 py-1.5 text-xs font-bold text-[#F04452]">고평가 (>+3%)</button>
             </div>
           </div>
@@ -467,7 +449,7 @@
             <h3 id="gap-map-title" class="text-sm font-bold text-[#191F28]">서울 전체 괴리율 지도</h3>
             <div class="flex items-center gap-2 text-[11px] font-semibold">
               <span class="inline-flex items-center gap-1 text-[#00A884]"><span class="h-2 w-2 rounded-full bg-[#00B894]"></span>저평가</span>
-              <span class="inline-flex items-center gap-1 text-[#D97706]"><span class="h-2 w-2 rounded-full bg-[#F59E0B]"></span>적정</span>
+              <span class="inline-flex items-center gap-1 text-[#4E5968]"><span class="h-2 w-2 rounded-full bg-[#8B95A1]"></span>적정</span>
               <span class="inline-flex items-center gap-1 text-[#F04452]"><span class="h-2 w-2 rounded-full bg-[#F04452]"></span>고평가</span>
             </div>
           </div>
@@ -478,7 +460,7 @@
   </main>
 
   <!-- Floating Mobile Bottom Navigation Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5E8EB]/80 bg-white/92 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl sm:hidden">
+  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5E8EB] bg-white px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl sm:hidden">
     <div class="mx-auto grid max-w-md grid-cols-3 gap-1">
       <button type="button" data-tab="briefing" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl bg-[#E8F3FF] py-2 text-[11px] font-bold text-[#3182F6] transition">
         <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
@@ -672,7 +654,7 @@
         box.innerHTML = results.length
           ? `<p class="px-3 pb-1 pt-1.5 text-[10px] font-semibold text-[#8B95A1]">비슷한 단지 — 눌러서 선택하세요</p>` + results.map((c, i) => {
               const ar = complexAreas(c);
-              const star = ar.some(a => SRE.get(a.row)) ? '<span class="ml-1 text-[#B45309]">★</span>' : '';
+              const star = ar.some(a => SRE.get(a.row)) ? '<span class="ml-1 text-[#3182F6]">★</span>' : '';
               return `<button type="button" class="suggest-item" data-i="${i}"><span class="min-w-0"><span class="block truncate text-sm font-bold text-[#191F28]">${esc(c.name)}${star}</span><span class="block text-[11px] font-medium text-[#8B95A1]">${esc(c.gu)} ${esc(c.dong)} · ${ar.length}개 평형</span></span><span class="tabular-nums shrink-0 text-xs font-bold text-[#4E5968]">${fmtEok(ar[0].row.price)}~</span></button>`;
             }).join('')
           : `<p class="px-3 py-4 text-center text-xs font-medium text-[#8B95A1]">일치하는 아파트 단지가 없습니다.<br/>이름 일부만 입력해 보세요 (예: 신트리)</p>`;
@@ -728,7 +710,7 @@
           <div><div class="text-[10px] font-medium text-[#8B95A1]">괴리율</div>${cat ? `<div class="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold ${cat.badge}">${cat.label} ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(1)}%</div>` : '<div class="mt-0.5 text-base font-extrabold text-[#8B95A1]">-</div>'}</div>
         </div>
         <div class="mt-2 grid grid-cols-3 gap-2 rounded-2xl bg-[#F8FAFC] p-3 text-center">
-          <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#00A884]">${row.jeonse ? fmtEok(row.jeonse) : '-'}</div></div>
+          <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#191F28]">${row.jeonse ? fmtEok(row.jeonse) : '-'}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가율</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse && row.price ? Math.round(row.jeonse / row.price * 100) + '%' : '-'}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">갭(매매-전세)</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse ? fmtEok(Math.max(0, row.price - row.jeonse)) : '-'}</div></div>
         </div>`;
@@ -736,14 +718,15 @@
       const btn = (id, cls, txt) => `<button type="button" id="${id}" class="w-full rounded-2xl py-3.5 text-sm font-bold ${cls}">${txt}</button>`;
       let h = '';
       if (!w) {
-        h += btn('cx-add-fast', 'bg-[#FFF3D6] text-[#B45309] hover:bg-[#FFE9B8]', `⚡ 30분마다 호가 수집으로 등록 (${cn.fast}/${L.fast_max})`);
-        h += btn('cx-add-slow', 'bg-[#E8F3FF] text-[#1B64DA] hover:bg-[#D6E9FF]', `★ 순환 수집으로 등록 (${cn.total}/${L.total_max})`);
+        h += btn('cx-add-fast', 'bg-[#3182F6] text-white hover:bg-[#1B64DA]', `⚡ 관심 등록 · 30분마다 호가 (${cn.fast}/${L.fast_max})`);
+        h += btn('cx-add-slow', 'bg-[#F2F4F6] text-[#333D4B] hover:bg-[#E5E8EB]', `★ 관심 등록 · 순환 수집 (${cn.total}/${L.total_max})`);
       } else {
         h += `<p class="rounded-2xl bg-[#F8FAFC] px-4 py-2.5 text-center text-xs font-bold text-[#4E5968]">${cur.floor}㎡ 등록됨 · ${w.fast ? '⚡ 30분마다 수집' : '★ 순환 수집'}</p>`;
         h += btn('cx-toggle', 'bg-[#F2F4F6] text-[#4E5968] hover:bg-[#E5E8EB]', w.fast ? '★ 순환 수집으로 낮추기' : `⚡ 30분 수집으로 올리기 (${cn.fast}/${L.fast_max})`);
         h += btn('cx-remove', 'bg-[#FFECEF] text-[#F04452] hover:bg-[#FFD9DF]', '관심 해제');
       }
-      h += btn('cx-go', 'bg-[#3182F6] text-white shadow-sm hover:bg-[#1B64DA]', '괴리율 탭에서 보기');
+      const link = (id, txt) => `<button type="button" id="${id}" class="rounded-xl border border-[#E5E8EB] py-2.5 text-xs font-bold text-[#333D4B] hover:bg-[#F8FAFC]">${txt}</button>`;
+      h += `<div class="grid grid-cols-3 gap-2 pt-1">${link('cx-trade', '실거래 내역')}${link('cx-map', '지도에서 보기')}${link('cx-go', '괴리율 보기')}</div>`;
       if (!w) h += '<p class="px-1 text-[11px] leading-relaxed text-[#8B95A1]">등록하면 내 PC가 다음 수집 때(최대 30분 내) 직방 호가를 가져옵니다. 그 전에는 호가가 “수집 대기”로 표시돼요.</p>';
       document.getElementById('cx-actions').innerHTML = h;
       const run = async (fn, okMsg) => {
@@ -755,6 +738,24 @@
       on('cx-toggle', () => run(() => SRE.setFast(row, !w.fast)));
       on('cx-remove', () => run(() => SRE.remove(row), '관심을 해제했어요'));
       on('cx-go', () => goToGap(c, row));
+      on('cx-trade', () => goToTrades(c));
+      on('cx-map', () => goToMap(c, row));
+    }
+    function goToTrades(c) {
+      closeComplexSheet();
+      setRegion(c.gu, c.dong, true);
+      state.search = c.name;
+      document.getElementById('search-complex').value = c.name;
+      const pb = document.querySelector('.ptype-btn[data-ptype="아파트 매매"]');
+      switchTab('briefing');
+      if (pb) pb.click();
+      setTimeout(() => { const el = document.getElementById('briefing-mobile-cards'); (el.offsetParent ? el : document.getElementById('briefing-table-body')).scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
+    }
+    function goToMap(c, row) {
+      closeComplexSheet();
+      setRegion(c.gu, c.dong, true);
+      switchTab('districts');
+      setTimeout(() => { if (seoulMap) { seoulMap.setView([row.lat, row.lng], 16); document.getElementById('seoul-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 160);
     }
     function goToGap(c, row) {
       closeComplexSheet();
@@ -762,9 +763,6 @@
       state.selectedComplexId = row.id;
       state.watchOnly = true;
       state.gapListLimit = 50;
-      state.gapGu = '전체'; state.gapDong = '전체';
-      populateGuDropdown('gap-filter-gu', state.gapGu);
-      state.gapDong = populateDongDropdown('gap-filter-dong', state.gapGu, state.gapDong);
       switchTab('discrepancy');
       setTimeout(() => {
         const card = document.querySelector(`#discrepancy-list [data-id="${row.id}"]`);
@@ -782,7 +780,7 @@
     function starBtn(item) {
       if (item.type !== '아파트 매매') return `<button type="button" class="nosup-btn shrink-0 rounded-lg bg-[#F2F4F6] px-2 py-1 text-[10px] font-semibold text-[#B0B8C1]">호가 미지원</button>`;
       const w = SRE.get(item);
-      const cls = !w ? 'bg-[#F2F4F6] text-[#8B95A1]' : w.fast ? 'bg-[#FFF3D6] text-[#B45309]' : 'bg-[#E8F3FF] text-[#3182F6]';
+      const cls = !w ? 'bg-[#F2F4F6] text-[#8B95A1]' : w.fast ? 'bg-[#3182F6] text-white' : 'bg-[#E8F3FF] text-[#1B64DA]';
       const label = !w ? '☆ 관심' : w.fast ? '⚡ 30분' : '★ 관심';
       return `<button type="button" class="star-btn shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold ${cls}" data-star-id="${item.id}">${label}</button>`;
     }
@@ -891,7 +889,32 @@
       }
     }
 
+    // 전역 지역: 실거래·지도·괴리율 탭이 같은 구/동을 공유
+    let mapFocusPending = false;
+    function focusSeoulMap() {
+      mapFocusPending = false;
+      if (!seoulMap) return;
+      const gu = state.gu, d = state.dong;
+      if (gu === '전체') seoulMap.setView([37.5565, 126.99], 11);
+      else if (d !== '전체') { const g = dongGroups().find(x => x.gu === gu && x.dong === d); if (g) seoulMap.setView([g.lat, g.lng], 15); }
+      else { const gg = APP_DATA.seoul25Gu.find(x => x.gu === gu); if (gg) seoulMap.setView([gg.lat, gg.lng], 13); }
+    }
+    function setRegion(gu, dong = '전체', quiet = false) {
+      populateGuDropdown('global-gu', gu);
+      const d = populateDongDropdown('global-dong', gu, dong);
+      state.gu = gu; state.dong = d; state.gapGu = gu; state.gapDong = d;
+      state.selectedGu = gu === '전체' ? null : gu;
+      populateGuDropdown('filter-gu', gu); populateDongDropdown('filter-dong', gu, d);
+      populateGuDropdown('gap-filter-gu', gu); populateDongDropdown('gap-filter-dong', gu, d);
+      state.tableLimit = 60; state.gapListLimit = 50;
+      document.getElementById('global-reset').classList.toggle('hidden', gu === '전체');
+      if (!quiet) { if (seoulMap) focusSeoulMap(); else mapFocusPending = true; }
+      if (!quiet) focusGapMapOnSelection();
+      renderAllActive();
+    }
     function syncAllDropdowns() {
+      populateGuDropdown('global-gu', state.gu);
+      populateDongDropdown('global-dong', state.gu, state.dong);
       populateGuDropdown('filter-gu', state.gu);
       state.dong = populateDongDropdown('filter-dong', state.gu, state.dong);
       populateGuDropdown('gap-filter-gu', state.gapGu);
@@ -966,7 +989,7 @@
                   <div class="flex items-center gap-1.5">
                     <span class="truncate text-[14px] font-bold text-[#191F28]">${item.name}</span>
                     ${starBtn(item)}
-                    ${jRatio > 0 ? `<span class="shrink-0 rounded-md bg-[#E6F9F4] px-1.5 py-0.5 text-[10px] font-bold text-[#00A884]">전세 ${jRatio}%</span>` : ''}
+                    ${jRatio > 0 ? `<span class="shrink-0 text-[10px] font-semibold text-[#8B95A1]">전세가율 ${jRatio}%</span>` : ''}
                   </div>
                   <p class="mt-0.5 text-[11px] font-medium text-[#8B95A1]"><span class="font-semibold text-[#4E5968]">${item.type}</span> · ${item.gu || ''} ${item.dong || ''} · ${item.area} · ${item.date}</p>
                 </div>
@@ -992,7 +1015,7 @@
               <td class="px-3 py-3 font-bold text-[#191F28]">${item.name} ${starBtn(item)}</td>
               <td class="px-3 py-3 text-[#8B95A1]">${item.area}</td>
               <td class="tabular-nums px-3 py-3 font-extrabold text-[#3182F6]">${fmtEok(item.price)}</td>
-              <td class="tabular-nums px-3 py-3 font-semibold text-[#00A884]">${item.jeonse ? fmtEok(item.jeonse) : '-'}</td>
+              <td class="tabular-nums px-3 py-3 font-semibold text-[#4E5968]">${item.jeonse ? fmtEok(item.jeonse) : '-'}</td>
               <td class="tabular-nums px-3 py-3 text-[#8B95A1]">${item.date}</td>
             </tr>`).join('')
         : `<tr><td colspan="6" class="px-4 py-10 text-center text-[#8B95A1]">조건에 맞는 실거래 내역이 없습니다.</td></tr>`;
@@ -1019,8 +1042,8 @@
         data: {
           labels: chartItems.map(x => x.name.length > 6 ? x.name.slice(0, 6) + '…' : x.name),
           datasets: [
-            { label: '실거래가', data: chartItems.map(x => x.price), backgroundColor: '#3182F6', borderRadius: 8, barPercentage: 0.7 },
-            { label: '전세가', data: chartItems.map(x => x.jeonse || 0), backgroundColor: '#00C49F', borderRadius: 8, barPercentage: 0.7 }
+            { label: '실거래가', data: chartItems.map(x => x.price), backgroundColor: '#3182F6', borderRadius: 4, barPercentage: 0.7 },
+            { label: '전세가', data: chartItems.map(x => x.jeonse || 0), backgroundColor: '#C9D3DF', borderRadius: 4, barPercentage: 0.7 }
           ]
         },
         options: {
@@ -1089,10 +1112,10 @@
     function tierColor(metric, v) {
       if (metric === 'change') return v >= 0 ? '#F04452' : '#3182F6';
       const t = metric === 'pyeong' ? [3500, 5500, 8000] : [8, 15, 25];
-      if (v < t[0]) return '#00A884';
+      if (v < t[0]) return '#5C9AF7';
       if (v < t[1]) return '#3182F6';
-      if (v < t[2]) return '#6D28D9';
-      return '#E11D48';
+      if (v < t[2]) return '#1B57C4';
+      return '#0B3A80';
     }
     const fmtMan = v => v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, '')}억` : `${Math.round(v).toLocaleString()}만`;
     function mapMetric() { return state.districtMetric || 'median'; }
@@ -1151,8 +1174,8 @@
       const legend = document.getElementById('map-legend');
       const lg = metric === 'change'
         ? [['#F04452', '상승'], ['#3182F6', '하락']]
-        : metric === 'pyeong' ? [['#00A884', '~3.5천'], ['#3182F6', '~5.5천'], ['#6D28D9', '~8천'], ['#E11D48', '8천+']]
-        : [['#00A884', '~8억'], ['#3182F6', '~15억'], ['#6D28D9', '~25억'], ['#E11D48', '25억+']];
+        : metric === 'pyeong' ? [['#5C9AF7', '~3.5천'], ['#3182F6', '~5.5천'], ['#1B57C4', '~8천'], ['#0B3A80', '8천+']]
+        : [['#5C9AF7', '~8억'], ['#3182F6', '~15억'], ['#1B57C4', '~25억'], ['#0B3A80', '25억+']];
       legend.innerHTML = lg.map(([c, t]) => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${c}"></span>${t}</span>`).join('');
       const add = (lat, lng, html, onClick, zi) => {
         const mk = L.marker([lat, lng], { icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: zi || 0 }).addTo(seoulPinLayer);
@@ -1167,7 +1190,7 @@
           const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? `${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%` : fmtEok(d.curr);
           const sel = state.selectedGu === d.gu;
           add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="background:${tierColor(metric, v)};width:50px;height:50px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
-            () => { state.selectedGu = d.gu; seoulMap.setView([d.lat, d.lng], 14); renderDistricts(); }, sel ? 500 : 0);
+            () => setRegion(d.gu), sel ? 500 : 0);
         });
         return;
       }
@@ -1199,12 +1222,12 @@
     function renderDistricts() {
       const data = getGuComparisonData();
       const sorted = [...data].sort((a, b) => state.districtMetric === 'pyeong' ? b.pyeong - a.pyeong : state.districtMetric === 'change' ? b.chg - a.chg : b.curr - a.curr);
-      document.getElementById('selected-gu-badge').textContent = state.selectedGu || '전체 자치구';
+      document.getElementById('selected-gu-badge').textContent = state.selectedGu ? `${state.selectedGu}${state.dong !== '전체' ? ' ' + state.dong : ''} ✕` : '서울 전체';
 
       const jumpBtn = document.getElementById('btn-jump-selected-gu');
       if (state.selectedGu) {
         jumpBtn.classList.remove('hidden');
-        jumpBtn.textContent = `${state.selectedGu} 상세 브리핑 →`;
+        jumpBtn.textContent = `${state.selectedGu} 실거래 보기 →`;
       } else {
         jumpBtn.classList.add('hidden');
       }
@@ -1224,10 +1247,8 @@
         </tr>`).join('');
 
       tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => {
-        state.selectedGu = tr.dataset.gu;
-        const target = data.find(x => x.gu === state.selectedGu);
-        if (target && seoulMap) { seoulMap.setView([target.lat, target.lng], 14); document.getElementById('seoul-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        renderDistricts();
+        setRegion(tr.dataset.gu);
+        document.getElementById('seoul-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }));
 
       const top12 = sorted.slice(0, 12);
@@ -1287,7 +1308,7 @@
     function getGapCat(pct) {
       if (pct == null) return { key: 'wait', label: '수집 대기', color: '#8B95A1', badge: 'bg-[#F2F4F6] text-[#6B7684]' };
       if (pct <= -2) return { key: 'under', label: '저평가', color: '#00B894', badge: 'bg-[#E6F9F4] text-[#00A884]' };
-      if (pct <= 3) return { key: 'fair', label: '적정', color: '#F59E0B', badge: 'bg-[#FFF7E6] text-[#D97706]' };
+      if (pct <= 3) return { key: 'fair', label: '적정', color: '#8B95A1', badge: 'bg-[#F2F4F6] text-[#4E5968]' };
       return { key: 'over', label: '고평가', color: '#F04452', badge: 'bg-[#FFECEF] text-[#F04452]' };
     }
 
@@ -1317,10 +1338,6 @@
         const w = SRE.get(item), pinned = item.id === pin;
         if (!item.asking && !w && !pinned) continue;
         if (wo && !w && !pinned) continue;
-        if (!pinned) {
-          if (state.gapGu !== '전체' && item.gu !== state.gapGu) continue;
-          if (state.gapDong !== '전체' && item.dong !== state.gapDong) continue;
-        }
         const key = wo ? SRE.idOf(item) : `${item.gu}_${item.name}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -1341,10 +1358,10 @@
       document.getElementById('gap-map-title').textContent = `${scopeLabel} 괴리율 지도`;
       const finLabel = { cash: '순수 현금', ltv50: 'LTV 50%', gap: '전세 갭투자' }[state.financeMode];
       const stLabel = { all: '', under: ' · 저평가', fair: ' · 적정', over: ' · 고평가' }[state.gapStatus];
-      document.getElementById('gap-filter-summary').textContent = `${scopeLabel} · ${state.cash.toFixed(1)}억 · ${finLabel}${stLabel}`;
+      document.getElementById('gap-filter-summary').textContent = `${state.cash.toFixed(1)}억 · ${finLabel}${stLabel}`;
       const cnt = k => items.filter(x => x.gapCat.key === k).length;
       document.getElementById('gap-summary').innerHTML = items.length
-        ? `<span class="rounded-full bg-[#E6F9F4] px-2.5 py-1 text-[#00A884]">저평가 ${cnt('under')}</span><span class="rounded-full bg-[#FFF7E6] px-2.5 py-1 text-[#D97706]">적정 ${cnt('fair')}</span><span class="rounded-full bg-[#FFECEF] px-2.5 py-1 text-[#F04452]">고평가 ${cnt('over')}</span>${state.pinRowId ? '<button type="button" id="btn-unpin" class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#6B7684]">검색 고정 해제 ✕</button>' : ''}`
+        ? `<span class="rounded-full bg-[#E6F9F4] px-2.5 py-1 text-[#00A884]">저평가 ${cnt('under')}</span><span class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#4E5968]">적정 ${cnt('fair')}</span><span class="rounded-full bg-[#FFECEF] px-2.5 py-1 text-[#F04452]">고평가 ${cnt('over')}</span>${state.pinRowId ? '<button type="button" id="btn-unpin" class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#6B7684]">검색 고정 해제 ✕</button>' : ''}`
         : '';
       const unpin = document.getElementById('btn-unpin');
       if (unpin) unpin.addEventListener('click', () => { state.pinRowId = null; renderDiscrepancy(); });
@@ -1437,14 +1454,14 @@
       document.querySelectorAll('.mobile-nav-tab').forEach(b => {
         const active = b.dataset.tab === tab;
         b.className = active
-          ? 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl bg-[#E8F3FF] py-2 text-[11px] font-bold text-[#3182F6] transition'
+          ? 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl bg-[#F2F4F6] py-2 text-[11px] font-bold text-[#191F28] transition'
           : 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8B95A1] transition';
       });
       ['briefing', 'districts', 'discrepancy'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
 
       if (tab === 'districts') {
         initSeoulMap();
-        setTimeout(() => { if (seoulMap) seoulMap.invalidateSize(); renderDistricts(); }, 80);
+        setTimeout(() => { if (seoulMap) seoulMap.invalidateSize(); if (mapFocusPending) focusSeoulMap(); renderDistricts(); }, 80);
       } else if (tab === 'discrepancy') {
         initGapMap();
         setTimeout(() => { if (gapMap) gapMap.invalidateSize(); renderDiscrepancy(); }, 80);
@@ -1491,9 +1508,6 @@
     document.getElementById('district-period-compare').addEventListener('change', e => { state.districtCompare = e.target.value; renderDistricts(); });
     document.getElementById('btn-jump-selected-gu').addEventListener('click', () => {
       if (!state.selectedGu) return;
-      state.gu = state.selectedGu;
-      document.getElementById('filter-gu').value = state.gu;
-      state.dong = populateDongDropdown('filter-dong', state.gu, '전체');
       switchTab('briefing');
     });
 
@@ -1594,6 +1608,17 @@
         finally { btn.textContent = '확인하고 등록 계속'; btn.disabled = false; }
       });
     })();
+    document.getElementById('global-gu').addEventListener('change', e => setRegion(e.target.value, '전체'));
+    document.getElementById('global-dong').addEventListener('change', e => setRegion(state.gu, e.target.value));
+    document.getElementById('global-reset').addEventListener('click', () => setRegion('전체'));
+    document.getElementById('selected-gu-badge').addEventListener('click', () => { if (state.selectedGu) setRegion('전체'); });
+    document.getElementById('kpi-top-btn').addEventListener('click', () => {
+      const list = getFilteredBriefing().filter(x => x.type === '아파트 매매');
+      const top = list.sort((a, b) => b.price - a.price)[0];
+      if (!top) return;
+      const c = getComplexIndex().find(x => x.key === cxKeyOf(top));
+      if (c) openComplexSheet(c, top.id);
+    });
     attachSuggest(document.getElementById('search-complex'));
     attachSuggest(document.getElementById('search-complex-3'));
     attachSuggest(document.getElementById('search-complex-2'), c => {

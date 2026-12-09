@@ -6,11 +6,12 @@
 - fast=false : 실행당 SLOW_PER_RUN 개씩, 가장 오래된 것부터 순환
 - zigbangId 가 비어 있으면 구·동·단지명으로 직방 검색 → 찾으면 watchlist.json 에 저장
 - 호가 기준값 asking = 해당 면적 매매 매물의 하위 3개 중앙값, low = 최저 호가, listings = 매물 수
-- 급매 알림(텔레그램): asking 이 실거래가 대비 -3% 이하이거나 직전 asking 보다 내려갔을 때
+- 텔레그램 알림(관심단지): 새 매물 등록 · 호가(중앙값) 변동 · 최저가 하락 · 새 실거래 신고
+  (처음 수집한 단지는 기준만 저장하고 알리지 않음. 실거래 -3% 이하 호가는 [급매] 표시)
 - 단지 사이 10~20초 랜덤 대기, 차단 응답(429/403/빈 응답/JSON 아님) 2회 연속이면 그 실행 중단
 - git pull/commit/push 는 --push 를 줄 때만 수행 (기본: 로컬 파일만 갱신)
 
-usage: python scripts/collect_asking_local.py [--push] [--only <watchlist id 일부>]
+usage: python scripts/collect_asking_local.py [--push] [--only <watchlist id 일부>] [--test-alert]
 """
 import argparse, json, os, random, re, statistics, subprocess, sys, time
 from datetime import datetime, timezone, timedelta
@@ -31,6 +32,7 @@ ALERT_GAP = -3.0  # %
 GAP_SEC = (10, 20)  # 단지 사이 대기
 BLOCK_LIMIT = 2     # 연속 차단 응답 허용 횟수
 API = "https://apis.zigbang.com"
+APP_URL = "https://nmop00-coder.github.io/Seoul_realestate/"
 PAGE = 50           # 매물 목록 한 번에 받을 개수 (대부분 단지는 1회 요청으로 끝남)
 
 load_dotenv(ROOT / ".env")
@@ -109,32 +111,68 @@ def fetch_asking(item):
         time.sleep(random.uniform(3, 6))  # 매물이 PAGE 개를 넘는 단지만 추가 요청
     key = area_key(item["area"])
     # itemCount>1 은 같은 호수를 여러 중개사가 올린 묶음 → 매물 1건으로 셈
-    prices = sorted(x["depositMin"] / 10000 for x in rows
-                    if x.get("tranType") == "trade" and x.get("depositMin")
-                    and x.get("sizeM2") and int(x["sizeM2"]) == key)
+    sale = [x for x in rows if x.get("tranType") == "trade" and x.get("depositMin")
+            and x.get("sizeM2") and int(x["sizeM2"]) == key]
+    prices = sorted(x["depositMin"] / 10000 for x in sale)
     if not prices:
         return None
     return {"asking": round(statistics.median(prices[:3]), 2),  # 하위 3개 중앙값
-            "low": round(prices[0], 2), "listings": len(prices)}
+            "low": round(prices[0], 2), "listings": len(prices),
+            "sigs": {listing_sig(x): round(x["depositMin"] / 10000, 2) for x in sale}}
+
+
+def listing_sig(x):
+    """매물 식별자: 직방 매물 id 가 있으면 그것, 없으면 층·면적·가격 조합."""
+    for k in ("itemId", "item_id", "id"):
+        if x.get(k):
+            return str(x[k])
+    floor = x.get("floor") or x.get("floorString") or x.get("itemFloor") or ""
+    return f"{floor}|{x.get('sizeM2')}|{x.get('depositMin')}"
 
 
 def notify(text):
     tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    print("[알림]", text.replace("\n", " | "))
     if tok and chat:
         try:
-            requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
-                          data={"chat_id": chat, "text": text}, timeout=10)
+            r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
+                              data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"}, timeout=10)
+            return r.ok
         except requests.RequestException as e:
             print("텔레그램 실패:", e)
+    return False
 
 
-def last_trade_price(data, item):
+def trade_row(data, item):
     name = norm_name(item["name"])
     for d in data.get("seoulBriefing", []):
         if d["gu"] == item["gu"] and d["dong"] == item["dong"] and norm_name(d["name"]) == name \
                 and d["type"] == "아파트 매매" and area_key(d["area"]) == area_key(item["area"]):
-            return d["price"]
+            return d
     return None
+
+
+def last_trade_price(data, item):
+    d = trade_row(data, item)
+    return d["price"] if d else None
+
+
+def title(it):
+    return f"[관심단지] {it['gu']} {it['dong']} {it['name']} {it['area']}"
+
+
+def check_trades(items, state, data):
+    """data.json(매일 국토부 갱신)에 관심단지의 새 실거래가 올라왔는지 확인 → 알림."""
+    for it in items:
+        d = trade_row(data, it)
+        if not d:
+            continue
+        key = f"{d.get('date')}|{d.get('price')}|{d.get('count')}"
+        cur = state["items"].setdefault(it["id"], {})
+        old = cur.get("trade")
+        cur["trade"] = key
+        if old and old != key:
+            notify(f"{title(it)}\n• 새 실거래 신고: {d['price']}억 ({d.get('date')})\n{APP_URL}")
 
 
 def collect(todo, wl, state, data):
@@ -179,18 +217,29 @@ def collect(todo, wl, state, data):
                                         "listings": 0, "checkedAt": now()}
             continue
         ask = res["asking"]
-        prev = state["items"].get(it["id"], {}).get("asking")
+        old = state["items"].get(it["id"], {})
+        prev = old.get("asking")
+        old_sigs = old.get("sigs")  # None 이면 첫 수집 → 기준만 저장
+        trade = last_trade_price(data, it)
+        gap = round((ask - trade) / trade * 100, 1) if trade else None
+        lines = []
+        if old_sigs is not None:
+            new = sorted(p for k, p in res["sigs"].items() if k not in old_sigs)
+            if new:
+                lines.append(f"• 새 매물 {len(new)}건: " + ", ".join(f"{p}억" for p in new[:5]))
+        if prev is not None and prev != ask:
+            lines.append(f"• 호가 {prev}억 → {ask}억" + (f" (실거래 대비 {gap:+}%)" if gap is not None else ""))
+        if old.get("low") and res["low"] < old["low"]:
+            lines.append(f"• 최저가 하락 {old['low']}억 → {res['low']}억")
+        if lines:
+            tag = "[급매] " if gap is not None and gap <= ALERT_GAP else ""
+            notify(f"{tag}{title(it)}\n" + "\n".join(lines) +
+                   f"\n현재 {res['listings']}건 · 최저 {res['low']}억\n{APP_URL}")
         if prev != ask:
             changed = True
-            trade = last_trade_price(data, it)
-            gap = round((ask - trade) / trade * 100, 1) if trade else None
-            if (gap is not None and gap <= ALERT_GAP) or (prev and ask < prev):
-                notify(f"[급매] {it['gu']} {it['dong']} {it['name']} {it['area']}\n"
-                       f"호가(하위3 중앙값) {ask}억 · 최저 {res['low']}억 · {res['listings']}건\n"
-                       f"직전 {prev}억 / 실거래 {trade}억 / 괴리 {gap}%")
-        state["items"][it["id"]] = {"asking": ask, "prev": prev, "low": res["low"],
+        state["items"][it["id"]] = {**old, "asking": ask, "prev": prev, "low": res["low"],
                                     "listings": res["listings"], "source": "zigbang",
-                                    "checkedAt": now()}
+                                    "sigs": res["sigs"], "checkedAt": now()}
         print(f"{it['id']}: 중앙값 {ask}억 / 최저 {res['low']}억 / {res['listings']}건")
     return changed, wl_changed
 
@@ -199,7 +248,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--push", action="store_true", help="git pull/commit/push 수행")
     ap.add_argument("--only", help="id 에 이 문자열이 들어간 단지만 수집 (수동 테스트용)")
+    ap.add_argument("--test-alert", action="store_true", help="텔레그램 연결 테스트 메시지만 보내고 종료")
     args = ap.parse_args()
+    if args.test_alert:
+        ok = notify(f"서울부동산 AI 알림 연결 완료 ✅\n관심단지의 새 매물·호가 변동·새 실거래를 여기로 알려드려요.\n{APP_URL}")
+        print("전송 성공" if ok else "전송 실패: .env 의 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 를 확인하세요")
+        return
 
     if LOCK.exists() and time.time() - LOCK.stat().st_mtime < 20 * 60:
         print("이전 실행이 아직 진행 중 — 건너뜀")
@@ -220,6 +274,7 @@ def main():
             slow.sort(key=lambda i: state["items"].get(i["id"], {}).get("checkedAt", ""))
             todo = fast + slow[:SLOW_PER_RUN]
         data = load(DATA, {})
+        check_trades(items, state, data)
 
         changed, wl_changed = collect(todo, wl, state, data)
 
