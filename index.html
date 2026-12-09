@@ -1082,6 +1082,7 @@
 
     // ---- 카카오맵 어댑터: 기존 코드가 쓰던 setView/getZoom/getBounds 형태 유지 ----
     // 줌 z(웹지도 기준 11=서울 전체, 15~16=단지) ↔ 카카오 레벨 = 21 - z
+    let mapDragAt = 0;  // 마지막으로 지도를 끈 시각 (끌기 직후의 클릭은 무시)
     const hasKakao = () => !!(window.kakao && kakao.maps && kakao.maps.Map);
     // SDK 본체는 비동기로 로드되므로 준비될 때까지 기다림
     const kakaoReady = new Promise(res => {
@@ -1113,6 +1114,8 @@
       map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
       const handlers = [];
       kakao.maps.event.addListener(map, 'idle', () => handlers.forEach(f => f()));
+      kakao.maps.event.addListener(map, 'dragstart', () => { mapDragAt = Date.now(); });
+      kakao.maps.event.addListener(map, 'dragend', () => { mapDragAt = Date.now(); });
       const api = {
         k: map,
         setView([lat, lng], z) { map.setLevel(Math.max(1, Math.min(11, 21 - z))); map.setCenter(new kakao.maps.LatLng(lat, lng)); return api; },
@@ -1216,8 +1219,9 @@
       const wrap = document.createElement('div');
       wrap.innerHTML = html;
       const node = wrap.firstElementChild;
-      node.addEventListener('click', e => { e.stopPropagation(); onClick(); });
-      return layer.add(new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: node, xAnchor: 0, yAnchor: 0, zIndex: zi || 1, clickable: true }));
+      // clickable:false → 말풍선 위에서 끌어도 지도가 움직임. 짧게 탭했을 때만 열림
+      node.addEventListener('click', e => { if (Date.now() - mapDragAt < 350) return; e.stopPropagation(); onClick(); });
+      return layer.add(new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: node, xAnchor: 0, yAnchor: 0, zIndex: zi || 1, clickable: false }));
     }
 
     // ---- 지도 (호갱노노식: 구 → 동 → 단지) ----

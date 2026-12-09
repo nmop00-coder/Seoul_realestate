@@ -14,7 +14,9 @@ from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
 API_KEY = os.environ.get("DATA_GO_KR_API_KEY", "").strip()
-MONTHS_TO_FETCH = int(os.environ.get("MONTHS_TO_FETCH", "2"))
+# 아파트는 거래가 드문 단지도 지도에 나오도록 12개월, 빌라·오피스텔·분양권은 파일 크기 때문에 3개월
+APT_MONTHS = int(os.environ.get("APT_MONTHS", "12"))
+OTHER_MONTHS = int(os.environ.get("OTHER_MONTHS", "3"))
 
 URLS = {
     "apt_trade": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
@@ -102,6 +104,15 @@ def deterministic_offset(seed_text: str, base_lat: float, base_lng: float) -> tu
     return round(base_lat + dlat, 5), round(base_lng + dlng, 5)
 
 
+def group_key(dong: str, name: str, area_str: str, by_area: bool) -> tuple:
+    if not by_area:
+        return (dong, name)
+    try:
+        return (dong, name, int(float(area_str)))
+    except ValueError:
+        return (dong, name, 0)
+
+
 def get_name(r: dict, *keys: str) -> str:
     for k in keys:
         v = r.get(k, "").strip()
@@ -124,7 +135,11 @@ def collect_category(
     start_id: int,
     gu_prices_out: list[float] | None = None,
     gu_pyeong_out: list[float] | None = None,
+    by_area: bool = False,
+    gu_months: list[str] | None = None,
 ) -> tuple[list[dict], int]:
+    """by_area=True: 같은 단지라도 전용면적(정수 ㎡)별로 따로 행을 만들고 가격은 그 평형의 최근 실거래가.
+    gu_months: 구 통계(gu_prices_out/gu_pyeong_out)에 넣을 월 (기본: 전체)."""
     trades = {}
     rents = {}
 
@@ -140,16 +155,17 @@ def collect_category(
                 d = (get_name(r, "dealDay") or "01").zfill(2)
                 if not name or amt <= 0:
                     continue
-                if gu_prices_out is not None:
+                in_stat = gu_months is None or ym in gu_months
+                if gu_prices_out is not None and in_stat:
                     gu_prices_out.append(amt)
-                if gu_pyeong_out is not None:
+                if gu_pyeong_out is not None and in_stat:
                     try:
                         af = float(area_str)
                         if af > 0:
                             gu_pyeong_out.append((amt * 10000.0) / (af / 3.3058))
                     except ValueError:
                         pass
-                trades.setdefault((dong, name), []).append((amt, f"{y}-{m}-{d}", area_str))
+                trades.setdefault(group_key(dong, name, area_str, by_area), []).append((amt, f"{y}-{m}-{d}", area_str))
         except Exception as e:
             print(f"  [건너뜀] {gu_name} {type_label} {ym}: {e}")
 
@@ -162,27 +178,36 @@ def collect_category(
                     if monthly not in ("", "0"):
                         continue
                     dep = to_eok(get_name(r, "deposit", "보증금액"))
+                    r_area = get_name(r, "excluUseAr", "전용면적") or "59"
                     if name and dep > 0:
-                        rents.setdefault((dong, name), []).append(dep)
+                        rents.setdefault(group_key(dong, name, r_area, by_area), []).append(dep)
             except Exception:
                 pass
 
     results = []
     next_id = start_id
-    for (dong, name), deals in sorted(trades.items(), key=lambda kv: len(kv[1]), reverse=True):
-        med_price = round(statistics.median([x[0] for x in deals]), 2)
-        latest_date = max(x[1] for x in deals)
-        rep_area = f"{float(deals[0][2]):.2f}㎡" if deals[0][2].replace(".", "", 1).isdigit() else deals[0][2]
-        r_list = rents.get((dong, name), [])
+    for key, deals in sorted(trades.items(), key=lambda kv: len(kv[1]), reverse=True):
+        dong, name = key[0], key[1]
+        deals.sort(key=lambda x: x[1])
+        latest_date = deals[-1][1]
+        if by_area:
+            # 평형별: 최근 실거래가, 면적은 그 평형에서 가장 많이 거래된 정확한 면적
+            price = deals[-1][0]
+            areas = [x[2] for x in deals]
+            rep_raw = max(set(areas), key=areas.count)
+        else:
+            price = round(statistics.median([x[0] for x in deals]), 2)
+            rep_raw = deals[0][2]
+        rep_area = f"{float(rep_raw):.2f}㎡" if rep_raw.replace(".", "", 1).isdigit() else rep_raw
+        r_list = rents.get(key, [])
         med_jeonse = round(statistics.median(r_list), 2) if r_list else 0.0
 
         prev = existing_map.get((gu_name, name))
         if prev:
             lat, lng = prev.get("lat", base_lat), prev.get("lng", base_lng)
-            asking = prev.get("asking", med_price)
-        else:
+        else:  # 대략 위치 (앱이 카카오 장소 검색으로 실제 위치를 찾음)
             lat, lng = deterministic_offset(f"{type_label}_{gu_name}_{dong}_{name}", base_lat, base_lng)
-            asking = med_price
+        yy, mm = int(latest_date[:4]), int(latest_date[5:7])
 
         results.append({
             "id": next_id,
@@ -191,11 +216,10 @@ def collect_category(
             "type": type_label,
             "name": name,
             "area": rep_area,
-            "price": med_price,
+            "price": price,
             "jeonse": med_jeonse,
-            "asking": asking,
             "date": latest_date,
-            "period": "2026H2",
+            "period": f"{yy}H{1 if mm <= 6 else 2}",
             "count": len(deals),
             "lat": lat,
             "lng": lng,
@@ -218,8 +242,10 @@ def main():
         for row in data.get("seoulBriefing", [])
     }
     gu_centers = {g["gu"]: (g["lat"], g["lng"]) for g in data.get("seoul25Gu", [])}
-    months = recent_months(MONTHS_TO_FETCH)
-    print(f"서울 25개구 통합 실거래가 수집 시작 (대상 월: {months})")
+    apt_months = recent_months(APT_MONTHS)
+    months = recent_months(OTHER_MONTHS)
+    stat_months = recent_months(2)  # 구별 중위가는 기존처럼 최근 2개월 기준
+    print(f"서울 25개구 실거래가 수집 시작 (아파트 {apt_months[-1]}~, 기타 {months[-1]}~)")
 
     new_briefing = []
     next_id = 1
@@ -235,9 +261,9 @@ def main():
         apt_prices, apt_pyeong = [], []
         # 1. 아파트 매매 + 전세
         items, next_id = collect_category(
-            gu_name, code, months, URLS["apt_trade"], URLS["apt_rent"],
+            gu_name, code, apt_months, URLS["apt_trade"], URLS["apt_rent"],
             ("aptNm", "아파트"), "아파트 매매", base_lat, base_lng, existing_map, next_id,
-            apt_prices, apt_pyeong
+            apt_prices, apt_pyeong, by_area=True, gu_months=stat_months
         )
         new_briefing.extend(items)
         counts_by_type["아파트"] = counts_by_type.get("아파트", 0) + len(items)
@@ -280,12 +306,12 @@ def main():
 
     summary_txt = "·".join([k for k, v in counts_by_type.items() if v > 0]) or "아파트"
     data["meta"] = {
-        "source": f"국토부 서울 25개구 {summary_txt} ({months[-1]}~{months[0]})",
+        "source": f"국토부 서울 25개구 {summary_txt} (아파트 {apt_months[-1]}~{apt_months[0]})",
         "updatedAt": datetime.now(KST).strftime("%Y-%m-%d"),
     }
 
     with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))  # 공백 없이 저장 (파일 크기 절약)
     print("전체 갱신 완료:", counts_by_type)
 
 
