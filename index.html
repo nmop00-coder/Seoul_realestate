@@ -48,6 +48,17 @@
     .suggest-box { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; max-height: 360px; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 8px 30px rgba(15,23,42,.16); padding: 6px; }
     .suggest-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border-radius: 12px; padding: 10px 12px; }
     .suggest-item:hover, .suggest-item:active { background: #F2F4F6; }
+    .mpin { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .mpin-bubble { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9999px; color: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.22); border: 2px solid #fff; line-height: 1.15; text-align: center; }
+    .mpin-bubble b { font-size: 13px; font-weight: 800; }
+    .mpin-bubble span { font-size: 10.5px; font-weight: 600; opacity: .9; }
+    .mpin-bubble.sel { outline: 3px solid #191F28; outline-offset: 1px; }
+    .mpin-tag { transform: translate(-50%, calc(-100% - 6px)); border-radius: 10px; color: #fff; padding: 3px 7px 4px; box-shadow: 0 3px 10px rgba(15,23,42,.22); line-height: 1.1; text-align: center; }
+    .mpin-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
+    .mpin-tag b { display: block; font-size: 12px; font-weight: 800; }
+    .mpin-tag span { display: block; font-size: 9.5px; font-weight: 600; opacity: .85; }
+    .mpin-tag.watch { box-shadow: 0 0 0 2px #FBBF24, 0 3px 10px rgba(15,23,42,.22); }
+    .mpin:hover { z-index: 1000 !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -327,10 +338,10 @@
       <div class="card-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-[15px] font-bold text-[#191F28]">서울 25개구 시세 비교</h2>
-          <p class="text-xs text-[#8B95A1]">자치구를 누르면 지도와 상세 브리핑이 연동됩니다</p>
+          <p class="text-xs text-[#8B95A1]">지도를 확대하면 구 → 동 → 단지 순으로 시세가 보여요</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <select id="district-metric" class="flex-1 rounded-xl bg-[#F2F4F6] px-3 py-2 text-xs font-bold text-[#333D4B] sm:flex-none">
+          <select id="district-metric" class="hidden flex-1 rounded-xl bg-[#F2F4F6] px-3 py-2 text-xs font-bold text-[#333D4B] sm:flex-none">
             <option value="median">중위 매매가 (억원)</option>
             <option value="pyeong">3.3㎡당 가격 (만원)</option>
             <option value="change">기간 변동률 (%)</option>
@@ -345,20 +356,32 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div class="card-surface p-4 lg:col-span-6">
-          <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-[#191F28]">서울 25개구 지도</h3>
-            <span id="selected-gu-badge" class="rounded-full bg-[#E8F3FF] px-3 py-0.5 text-xs font-bold text-[#3182F6]">전체 자치구</span>
+      <div class="card-surface overflow-hidden p-0">
+        <div class="space-y-2 p-3">
+          <div class="relative">
+            <input id="search-complex-2" type="text" autocomplete="off" placeholder="단지명으로 지도 이동 (예: 헬리오, 은마)" class="w-full rounded-2xl bg-[#F2F4F6] py-3 pl-10 pr-4 text-sm font-medium text-[#191F28] placeholder-[#8B95A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3182F6]" />
+            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#8B95A1]"></i>
           </div>
-          <div id="seoul-map" class="w-full overflow-hidden rounded-2xl border border-[#F2F4F6]" style="height: 340px;"></div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-[#F2F4F6] p-1">
+              <button type="button" data-mapmetric="median" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">매매가</button>
+              <button type="button" data-mapmetric="pyeong" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">평당가</button>
+              <button type="button" data-mapmetric="change" class="map-metric-btn rounded-lg py-1.5 text-xs font-bold">변동률</button>
+            </div>
+            <span id="selected-gu-badge" class="shrink-0 rounded-full bg-[#E8F3FF] px-3 py-1 text-xs font-bold text-[#3182F6]">전체 자치구</span>
+          </div>
         </div>
+        <div class="relative">
+          <div id="seoul-map" class="w-full" style="height: min(64vh, 600px);"></div>
+          <div id="map-level-hint" class="pointer-events-none absolute left-3 top-3 z-[400] rounded-full bg-[#191F28]/85 px-3 py-1.5 text-[11px] font-bold text-white shadow"></div>
+          <div id="map-legend" class="pointer-events-none absolute bottom-3 left-3 z-[400] flex gap-1.5 rounded-xl bg-white/95 px-2.5 py-1.5 text-[10px] font-bold text-[#4E5968] shadow"></div>
+        </div>
+      </div>
 
-        <div class="card-surface p-4 lg:col-span-6">
-          <h3 class="mb-3 text-sm font-bold text-[#191F28]">상위 12개구 차트</h3>
-          <div class="relative h-80">
-            <canvas id="chart-seoul-25gu"></canvas>
-          </div>
+      <div class="card-surface p-4">
+        <h3 class="mb-3 text-sm font-bold text-[#191F28]">상위 12개구 차트</h3>
+        <div class="relative h-72">
+          <canvas id="chart-seoul-25gu"></canvas>
         </div>
       </div>
 
@@ -634,7 +657,7 @@
     function cxKeyOf(item) { return `${item.gu}|${item.dong}|${item.name}`; }
 
     // 검색창 아래 유사 단지 제안 팝업
-    function attachSuggest(input) {
+    function attachSuggest(input, onPick) {
       const box = document.createElement('div');
       box.className = 'suggest-box hidden';
       input.parentElement.appendChild(box);
@@ -652,7 +675,7 @@
           : `<p class="px-3 py-4 text-center text-xs font-medium text-[#8B95A1]">일치하는 아파트 단지가 없습니다.<br/>이름 일부만 입력해 보세요 (예: 신트리)</p>`;
         box.classList.remove('hidden');
       }
-      function pick(c) { if (!c) return; box.classList.add('hidden'); input.blur(); openComplexSheet(c); }
+      function pick(c) { if (!c) return; box.classList.add('hidden'); input.blur(); if (onPick) onPick(c); else openComplexSheet(c); }
       input.addEventListener('input', render);
       input.addEventListener('focus', render);
       input.addEventListener('keydown', e => {
@@ -1027,50 +1050,119 @@
       return '#00B894';
     }
 
+    // ---- 지도 (호갱노노식: 구 → 동 → 단지) ----
+    let seoulPinLayer = null;
+    const PYEONG = 3.3058;
+    const rowPyeong = r => r.price * 10000 / (parseFloat(r.area) / PYEONG); // 만원/평
+    function tierColor(metric, v) {
+      if (metric === 'change') return v >= 0 ? '#F04452' : '#3182F6';
+      const t = metric === 'pyeong' ? [3500, 5500, 8000] : [8, 15, 25];
+      if (v < t[0]) return '#00A884';
+      if (v < t[1]) return '#3182F6';
+      if (v < t[2]) return '#6D28D9';
+      return '#E11D48';
+    }
+    const fmtMan = v => v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, '')}억` : `${Math.round(v).toLocaleString()}만`;
+    function mapMetric() { return state.districtMetric || 'median'; }
+
     function initSeoulMap() {
       if (seoulMap) return;
-      seoulMap = L.map('seoul-map').setView([37.5665, 126.9780], 11);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri', maxZoom: 18
+      seoulMap = L.map('seoul-map', { zoomControl: false, minZoom: 10, maxZoom: 18 }).setView([37.5565, 126.99], 11);
+      L.control.zoom({ position: 'topright' }).addTo(seoulMap);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19
       }).addTo(seoulMap);
       seoulFallbackLayer = L.layerGroup().addTo(seoulMap);
-
+      seoulPinLayer = L.layerGroup().addTo(seoulMap);
+      seoulMap.on('zoomend moveend', renderSeoulPins);
       fetch('https://raw.githubusercontent.com/southkorea/seoul-maps/master/kostat/2013/json/seoul_municipalities_geo_simple.json')
         .then(r => { if (!r.ok) throw new Error('err'); return r.json(); })
         .then(geo => renderSeoulGeoLayer(geo))
-        .catch(() => renderSeoulFallbackMarkers());
+        .catch(() => {});
     }
 
     function renderSeoulGeoLayer(geo) {
       cachedSeoulGeojson = geo;
       if (!seoulMap) return;
       if (seoulGeoLayer) seoulMap.removeLayer(seoulGeoLayer);
-      if (seoulFallbackLayer) seoulFallbackLayer.clearLayers();
-      const mapByGu = Object.fromEntries(getGuComparisonData().map(d => [d.gu, d]));
+      const z = seoulMap.getZoom();
       seoulGeoLayer = L.geoJSON(geo, {
+        interactive: false,
         style: f => {
-          const info = mapByGu[f.properties.name];
           const sel = state.selectedGu === f.properties.name;
-          return { fillColor: info ? getDistrictColor(info.curr) : '#94a3b8', weight: sel ? 3 : 1.2, color: sel ? '#191F28' : '#fff', fillOpacity: sel ? 0.8 : 0.55 };
-        },
-        onEachFeature: (f, layer) => {
-          const info = mapByGu[f.properties.name];
-          if (info) {
-            const sign = info.chg >= 0 ? '+' : '';
-            layer.bindPopup(`<div class="text-xs font-sans"><b>${info.gu}</b><br/>중위가: <b>${fmtEok(info.curr)}</b> (${sign}${info.chg.toFixed(1)}%)<br/>평당가: ${info.pyeong.toLocaleString()}만원</div>`);
-          }
-          layer.on('click', () => { state.selectedGu = f.properties.name; renderDistricts(); });
+          return { fillColor: sel ? '#3182F6' : '#64748B', fillOpacity: sel ? 0.10 : (z <= 12 ? 0.04 : 0), weight: sel ? 2.5 : 1, color: sel ? '#1B64DA' : '#94A3B8', dashArray: sel ? null : '3 3' };
         }
       }).addTo(seoulMap);
+      seoulGeoLayer.bringToBack();
+    }
+    function renderSeoulFallbackMarkers() { renderSeoulPins(); }
+
+    function dongGroups() {
+      const m = new Map();
+      for (const c of getComplexIndex()) {
+        const k = `${c.gu}|${c.dong}`;
+        let g = m.get(k);
+        if (!g) { g = { gu: c.gu, dong: c.dong, lat: 0, lng: 0, n: 0, rows: [] }; m.set(k, g); }
+        for (const r of c.rows) { g.rows.push(r); g.lat += r.lat; g.lng += r.lng; g.n++; }
+      }
+      return [...m.values()].map(g => ({ ...g, lat: g.lat / g.n, lng: g.lng / g.n,
+        median: calcMedian(g.rows.map(r => r.price)), pyeong: calcMedian(g.rows.map(rowPyeong)) }));
+    }
+    function complexRep(c) {
+      const ar = complexAreas(c).sort((a, b) => b.n - a.n);
+      return ar[0].row;
     }
 
-    function renderSeoulFallbackMarkers() {
-      if (!seoulMap || !seoulFallbackLayer) return;
-      seoulFallbackLayer.clearLayers();
-      getGuComparisonData().forEach(info => {
-        const m = L.circleMarker([info.lat, info.lng], { radius: state.selectedGu === info.gu ? 12 : 8, fillColor: getDistrictColor(info.curr), color: '#fff', weight: 2, fillOpacity: 0.85 }).addTo(seoulFallbackLayer);
-        m.bindPopup(`<div class="text-xs"><b>${info.gu}</b><br/>중위가: ${fmtEok(info.curr)}</div>`);
-        m.on('click', () => { state.selectedGu = info.gu; renderDistricts(); });
+    function renderSeoulPins() {
+      if (!seoulMap || !seoulPinLayer) return;
+      seoulPinLayer.clearLayers();
+      const z = seoulMap.getZoom(), metric = mapMetric();
+      const hint = document.getElementById('map-level-hint');
+      const legend = document.getElementById('map-legend');
+      const lg = metric === 'change'
+        ? [['#F04452', '상승'], ['#3182F6', '하락']]
+        : metric === 'pyeong' ? [['#00A884', '~3.5천'], ['#3182F6', '~5.5천'], ['#6D28D9', '~8천'], ['#E11D48', '8천+']]
+        : [['#00A884', '~8억'], ['#3182F6', '~15억'], ['#6D28D9', '~25억'], ['#E11D48', '25억+']];
+      legend.innerHTML = lg.map(([c, t]) => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${c}"></span>${t}</span>`).join('');
+      const add = (lat, lng, html, onClick, zi) => {
+        const mk = L.marker([lat, lng], { icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: zi || 0 }).addTo(seoulPinLayer);
+        mk.on('click', onClick);
+      };
+      if (cachedSeoulGeojson) renderSeoulGeoLayer(cachedSeoulGeojson);
+
+      if (z <= 12) {
+        hint.textContent = '구별 시세 · 확대하면 동별로 보여요';
+        getGuComparisonData().forEach(d => {
+          const v = metric === 'pyeong' ? d.pyeong : metric === 'change' ? d.chg : d.curr;
+          const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? `${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%` : fmtEok(d.curr);
+          const sel = state.selectedGu === d.gu;
+          add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="background:${tierColor(metric, v)};width:66px;height:66px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
+            () => { state.selectedGu = d.gu; seoulMap.setView([d.lat, d.lng], 14); renderDistricts(); }, sel ? 500 : 0);
+        });
+        return;
+      }
+      const b = seoulMap.getBounds().pad(0.15);
+      if (z <= 14) {
+        hint.textContent = '동별 아파트 시세 · 확대하면 단지별로 보여요';
+        const dm = metric === 'change' ? 'median' : metric;
+        dongGroups().filter(g => b.contains([g.lat, g.lng])).forEach(g => {
+          const v = dm === 'pyeong' ? g.pyeong : g.median;
+          add(g.lat, g.lng, `<div class="mpin mpin-bubble" style="background:${tierColor(dm, v)};padding:6px 10px;border-radius:14px"><span>${g.dong}</span><b>${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b></div>`,
+            () => seoulMap.setView([g.lat, g.lng], 16));
+        });
+        return;
+      }
+      hint.textContent = '단지를 누르면 상세 정보가 열려요';
+      const dm = metric === 'change' ? 'median' : metric;
+      const list = getComplexIndex().map(c => ({ c, r: complexRep(c) })).filter(x => b.contains([x.r.lat, x.r.lng]))
+        .sort((a, b2) => b2.c.count - a.c.count).slice(0, 160);
+      list.forEach(({ c, r }) => {
+        const v = dm === 'pyeong' ? rowPyeong(r) : r.price;
+        const watched = complexAreas(c).some(a => SRE.get(a.row));
+        const col = tierColor(dm, v);
+        const nm = c.name.length > 7 ? c.name.slice(0, 7) + '…' : c.name;
+        add(r.lat, r.lng, `<div class="mpin mpin-tag ${watched ? 'watch' : ''}" style="background:${col};border-color:${col}"><b>${watched ? '★ ' : ''}${dm === 'pyeong' ? fmtMan(v) : fmtEok(v)}</b><span>${esc(nm)}</span></div>`,
+          () => openComplexSheet(c, r.id), watched ? 400 : c.count);
       });
     }
 
@@ -1087,8 +1179,8 @@
         jumpBtn.classList.add('hidden');
       }
 
-      if (cachedSeoulGeojson) renderSeoulGeoLayer(cachedSeoulGeojson);
-      else if (seoulMap) renderSeoulFallbackMarkers();
+      renderSeoulPins();
+      document.querySelectorAll('.map-metric-btn').forEach(b => { b.className = 'map-metric-btn rounded-lg py-1.5 text-xs font-bold ' + (b.dataset.mapmetric === mapMetric() ? 'bg-white text-[#191F28] shadow-xs' : 'text-[#6B7684]'); });
 
       const tbody = document.getElementById('districts-table-body');
       tbody.innerHTML = sorted.map((d, i) => `
@@ -1104,7 +1196,7 @@
       tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => {
         state.selectedGu = tr.dataset.gu;
         const target = data.find(x => x.gu === state.selectedGu);
-        if (target && seoulMap) seoulMap.setView([target.lat, target.lng], 12);
+        if (target && seoulMap) { seoulMap.setView([target.lat, target.lng], 14); document.getElementById('seoul-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         renderDistricts();
       }));
 
@@ -1476,9 +1568,19 @@
     })();
     attachSuggest(document.getElementById('search-complex'));
     attachSuggest(document.getElementById('search-complex-3'));
+    attachSuggest(document.getElementById('search-complex-2'), c => {
+      const r = complexRep(c);
+      if (seoulMap) seoulMap.setView([r.lat, r.lng], 16);
+      openComplexSheet(c, r.id);
+    });
+    document.querySelectorAll('.map-metric-btn').forEach(b => b.addEventListener('click', () => {
+      state.districtMetric = b.dataset.mapmetric;
+      document.getElementById('district-metric').value = state.districtMetric;
+      renderDistricts();
+    }));
 
     // 별 상태가 바뀌면 화면 다시 그리기, 화면이 보이는 동안 5분마다 호가만 자동 갱신
-    SRE.onChange(() => { updateAskingStatus(); renderAllActive(); if (cxState.c) renderComplexSheet(); });
+    SRE.onChange(() => { updateAskingStatus(); renderAllActive(); if (cxState.c) renderComplexSheet(); if (seoulMap && state.activeTab === 'districts') renderSeoulPins(); });
     let lastAskingRefresh = Date.now();
     function autoRefreshAsking() {
       if (document.hidden || Date.now() - lastAskingRefresh < 5 * 60 * 1000) return;
