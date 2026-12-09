@@ -1,0 +1,14 @@
+{
+  "limits": { "total_max": 200, "fast_max": 30 },
+  "items": [
+    {
+      "id": "양천구|신정동|신트리1단지|49㎡",
+      "gu": "양천구",
+      "dong": "신정동",
+      "name": "신트리1단지",
+      "area": "49㎡",
+      "fast": true,
+      "naverComplexNo": null
+    }
+  ]
+}
