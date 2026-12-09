@@ -508,7 +508,7 @@
       if (item.type !== '아파트 매매') return '';
       const w = SRE.get(item);
       const cls = !w ? 'bg-[#F2F4F6] text-[#8B95A1]' : w.fast ? 'bg-[#FFF3D6] text-[#B45309]' : 'bg-[#E8F3FF] text-[#3182F6]';
-      const label = !w ? '☆ 관심' : w.fast ? '⚡ 10분' : '★ 관심';
+      const label = !w ? '☆ 관심' : w.fast ? '⚡ 30분' : '★ 관심';
       return `<button type="button" class="star-btn shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold ${cls}" data-star-id="${item.id}">${label}</button>`;
     }
 
@@ -517,7 +517,7 @@
       getBriefingList().forEach(item => {
         if (item.type !== '아파트 매매') return;
         const a = SRE.asking(item);
-        if (a && a.asking) { item.asking = a.asking; item.askingAt = a.checkedAt; item.listings = a.listings; }
+        if (a && a.asking) { item.asking = a.asking; item.askingAt = a.checkedAt; item.listings = a.listings; item.askingLow = a.low; }
       });
     }
 
@@ -526,7 +526,7 @@
       const fmt = s => s.slice(5, 16).replace('T', ' ');
       if (el) el.textContent = m.updatedAt ? `호가 갱신 ${fmt(m.updatedAt)}${m.lastChangeAt ? ` · 변동 ${fmt(m.lastChangeAt)}` : ''}` : '호가 자동수집 대기 중';
       const c = SRE.counts(), L = SRE.limits, w = document.getElementById('watch-count');
-      if (w) w.textContent = `관심 ${c.total}/${L.total_max}개 · 10분 수집 ${c.fast}/${L.fast_max}개  (카드의 ☆ 버튼으로 등록)`;
+      if (w) w.textContent = `관심 ${c.total}/${L.total_max}개 · 30분 수집 ${c.fast}/${L.fast_max}개  (카드의 ☆ 버튼으로 등록 · 호가는 하위 3개 중앙값)`;
     }
 
     async function refreshAsking() {
@@ -998,7 +998,7 @@
           </div>
           <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center text-xs shadow-2xs">
             <div><div class="text-[10px] font-medium text-[#8B95A1]">실거래가</div><div class="tabular-nums mt-0.5 font-bold text-[#333D4B]">${fmtEok(item.price)}</div></div>
-            <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 font-bold text-[#191F28]">${fmtEok(item.asking)}</div>${item.askingAt ? `<div class="text-[9px] text-[#8B95A1]">${item.askingAt.slice(11, 16)} 수집${item.listings ? ` · ${item.listings}건` : ''}</div>` : ''}</div>
+            <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 font-bold text-[#191F28]">${fmtEok(item.asking)}</div>${item.askingAt ? `<div class="text-[9px] text-[#8B95A1]">${item.askingLow ? `최저 ${fmtEok(item.askingLow)} · ` : ''}${item.listings ? `${item.listings}건` : ''}</div><div class="text-[9px] text-[#B0B8C1]">${item.askingAt.slice(11, 16)} 수집</div>` : ''}</div>
             <div><div class="text-[10px] font-medium text-[#8B95A1]">필요 현금</div><div class="tabular-nums mt-0.5 font-extrabold text-[#3182F6]">${fmtEok(item.reqCash)}</div></div>
           </div>
         </div>`).join('') + (items.length > state.gapListLimit

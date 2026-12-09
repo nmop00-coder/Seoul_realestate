@@ -2,7 +2,7 @@
 const SRE = (() => {
   const REPO = "nmop00-coder/Seoul_realestate";
   const API = `https://api.github.com/repos/${REPO}/contents/watchlist.json`;
-  let watch = { limits: { total_max: 200, fast_max: 30 }, items: [] };
+  let watch = { limits: { total_max: 200, fast_max: 20 }, items: [] };
   let asking = { meta: {}, items: {} };
   let listeners = [];
   let pending = 0;
@@ -39,7 +39,7 @@ const SRE = (() => {
 
   function capError(fast, alreadyFast) {
     const c = counts(), L = watch.limits;
-    if (!alreadyFast && fast && c.fast >= L.fast_max) return `10분 수집은 최대 ${L.fast_max}개입니다 (현재 ${c.fast}개)`;
+    if (!alreadyFast && fast && c.fast >= L.fast_max) return `30분 수집은 최대 ${L.fast_max}개입니다 (현재 ${c.fast}개)`;
     return null;
   }
 
@@ -84,7 +84,7 @@ const SRE = (() => {
     if (c.total >= L.total_max) return { ok: false, why: `관심단지는 최대 ${L.total_max}개입니다 (현재 ${c.total}개)` };
     const why = capError(fast, false); if (why) return { ok: false, why };
     if (!ensureToken()) return { ok: false, why: "토큰이 필요합니다" };
-    const item = { id: idOf(d), gu: d.gu, dong: d.dong, name: d.name, area: `${Math.floor(parseFloat(d.area))}㎡`, areaExact: d.area, fast, naverComplexNo: null };
+    const item = { id: idOf(d), gu: d.gu, dong: d.dong, name: d.name, area: `${Math.floor(parseFloat(d.area))}㎡`, areaExact: d.area, fast, zigbangId: null };
     return mutate([...watch.items, item]);
   }
   async function remove(d) {
@@ -97,7 +97,7 @@ const SRE = (() => {
     if (!ensureToken()) return { ok: false, why: "토큰이 필요합니다" };
     return mutate(watch.items.map((x) => (x.id === idOf(d) ? { ...x, fast } : x)));
   }
-  /* ☆ 관심 → ★ 관심(순환 수집) → ⚡ 10분 → 해제 */
+  /* ☆ 관심 → ★ 관심(순환 수집) → ⚡ 30분 → 해제 */
   async function cycle(d) {
     const w = get(d);
     if (!w) return add(d, false);

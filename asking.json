@@ -1,4 +1,17 @@
 {
-  "meta": { "updatedAt": null, "lastChangeAt": null },
-  "items": {}
+ "meta": {
+  "updatedAt": "2026-12-10T01:44:47+09:00",
+  "lastChangeAt": "2026-12-10T01:44:47+09:00",
+  "source": "zigbang"
+ },
+ "items": {
+  "양천구|신정동|신트리1단지|49㎡": {
+   "asking": 9.5,
+   "prev": null,
+   "low": 8.5,
+   "listings": 5,
+   "source": "zigbang",
+   "checkedAt": "2026-12-10T01:44:47+09:00"
+  }
+ }
 }
