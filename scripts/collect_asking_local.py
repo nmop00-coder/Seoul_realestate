@@ -186,12 +186,22 @@ def check_trades(items, state, data):
         d = trade_row(data, it)
         if not d:
             continue
-        key = f"{d.get('date')}|{d.get('price')}|{d.get('count')}"
+        # 최신 거래의 날짜·가격만 비교 (거래 건수는 지연 신고·수집 기간 변화로도 바뀌므로 제외)
+        key = f"{d.get('date')}|{d.get('price')}"
         cur = state["items"].setdefault(it["id"], {})
         old = cur.get("trade")
+        seen = cur.get("tradeSeen") or []
+        if old:
+            old = "|".join(old.split("|")[:2])  # 예전 형식(날짜|가격|건수) 호환
+            if old not in seen:
+                seen.append(old)
+        last_date = max((k.split("|")[0] for k in seen), default="")
         cur["trade"] = key
-        if old and old != key:
+        if old and key not in seen and str(d.get("date")) >= last_date:
             notify(f"{title(it)}\n• 새 실거래 신고: {d['price']}억 ({d.get('date')})\n{APP_URL}")
+        if key not in seen:
+            seen.append(key)
+        cur["tradeSeen"] = seen[-12:]  # 최근 알린/본 거래만 기억
 
 
 def collect(todo, wl, state, data):

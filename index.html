@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F2F4F6" />
+  <meta name="theme-color" content="#14213D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="서울부동산AI" />
   <title>서울부동산 AI · 실거래가 & 괴리율</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json?v=3" />
+  <link rel="icon" type="image/png" href="icon-192.png?v=3" />
+  <link rel="apple-touch-icon" href="icon-192.png?v=3" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -18,7 +19,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
-      --bg-canvas: #F2F4F6;
+      --bg-canvas: #F3F5F9;
       --surface: #FFFFFF;
       --text-primary: #191F28;
       --text-secondary: #4E5968;
@@ -39,7 +40,9 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     /* 평면 표면: 그림자 대신 1px 선 */
     .shadow-xs, .shadow-2xs, .shadow-sm { box-shadow: none !important; }
-    .region-select { appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234E5968' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center; padding-right: 26px; }
+    .region-select { appearance: none; -webkit-appearance: none; color: #fff; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23BFD6FF' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center; padding-right: 26px; }
+    .mobile-nav-tab.is-on svg { color: #4C94FF; }
+    .region-select option { color: #191F28; background: #fff; }
     .card-surface {
       background: #FFFFFF;
       border-radius: 20px;
@@ -169,28 +172,28 @@
   </div>
 
   <!-- Top App Bar -->
-  <header class="sticky top-0 z-30 bg-[#F2F4F6]/90 backdrop-blur-xl">
+  <header class="sticky top-0 z-30 bg-[#14213D]">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
       <div class="flex min-w-0 items-center gap-2.5">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#191F28] text-[15px] font-extrabold text-white">서</div>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="96 80 330 360" class="h-9 w-9 shrink-0" aria-hidden="true"><path d="M120 150 C 260 120, 380 190, 300 260 C 220 330, 120 330, 170 400 C 200 440, 330 420, 400 380" fill="none" stroke="#4C94FF" stroke-width="44" stroke-linecap="round"/><path d="M352 104c-28 0-50 21-50 48 0 35 50 70 50 70s50-35 50-70c0-27-22-48-50-48z" fill="#F04452"/><circle cx="352" cy="152" r="17" fill="#fff"/></svg>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="truncate text-[17px] font-extrabold tracking-tight text-[#191F28]">서울부동산 AI</h1>
-            <span id="update-date-badge" class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3182F6] shadow-xs">
+            <h1 class="truncate text-[17px] font-extrabold tracking-tight text-white">서울부동산 AI</h1>
+            <span id="update-date-badge" class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#BFD6FF]">
               <span class="h-1.5 w-1.5 rounded-full bg-[#00B894]"></span>
               <span id="update-date-text">2026-12-06</span>
             </span>
           </div>
-          <p id="data-source-text" class="truncate text-[11px] font-medium text-[#8B95A1]">국토교통부 서울 25개구 실거래가</p>
-          <p id="asking-status" class="truncate text-[11px] font-medium text-[#3182F6]">호가 자동수집 대기 중</p>
+          <p id="data-source-text" class="truncate text-[11px] font-medium text-[#8EA0BF]">국토교통부 서울 25개구 실거래가</p>
+          <p id="asking-status" class="truncate text-[11px] font-medium text-[#7FB2FF]">호가 자동수집 대기 중</p>
         </div>
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <button id="btn-refresh-data" type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#4E5968] shadow-xs transition active:scale-95 hover:text-[#3182F6]" title="최신 데이터 새로고침">
+        <button id="btn-refresh-data" type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-95 hover:bg-white/20" title="최신 데이터 새로고침">
           <i data-lucide="refresh-cw" class="h-4 w-4"></i>
         </button>
-        <label for="json-upload" class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-[#4E5968] shadow-xs transition active:scale-95 hover:text-[#3182F6]" title="JSON 파일 불러오기">
+        <label for="json-upload" class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition active:scale-95 hover:bg-white/20" title="JSON 파일 불러오기">
           <i data-lucide="upload" class="h-4 w-4"></i>
           <input id="json-upload" type="file" accept=".json" class="hidden" />
         </label>
@@ -199,17 +202,17 @@
 
     <!-- 전역 지역 선택: 세 탭이 같은 지역을 봅니다 -->
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-4 pb-2.5 sm:px-6">
-      <select id="global-gu" class="region-select rounded-xl border border-[#E5E8EB] py-2 pl-3 text-[13px] font-bold text-[#191F28] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
-      <select id="global-dong" class="region-select rounded-xl border border-[#E5E8EB] py-2 pl-3 text-[13px] font-semibold text-[#4E5968] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
-      <button id="global-reset" type="button" class="hidden rounded-xl px-2.5 py-2 text-xs font-semibold text-[#8B95A1] hover:text-[#191F28]">초기화</button>
+      <select id="global-gu" class="region-select rounded-xl py-2 pl-3 text-[13px] font-bold focus:outline-none focus:ring-2 focus:ring-[#4C94FF]"></select>
+      <select id="global-dong" class="region-select rounded-xl py-2 pl-3 text-[13px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#4C94FF]"></select>
+      <button id="global-reset" type="button" class="hidden rounded-xl px-2.5 py-2 text-xs font-semibold text-[#8EA0BF] hover:text-white">초기화</button>
     </div>
 
     <!-- Desktop Segmented Tabs -->
     <div class="mx-auto hidden max-w-6xl px-6 pb-3 sm:block">
-      <nav class="inline-flex gap-1 rounded-2xl bg-[#E5E8EB]/80 p-1">
-        <button type="button" data-tab="briefing" class="nav-tab rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#191F28] shadow-xs transition">구·동 실거래 브리핑</button>
-        <button type="button" data-tab="districts" class="nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#6B7684] transition hover:text-[#191F28]">서울 25개구 비교</button>
-        <button type="button" data-tab="discrepancy" class="nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#6B7684] transition hover:text-[#191F28]">호가 괴리율 · 현금</button>
+      <nav class="inline-flex gap-1 rounded-2xl bg-white/10 p-1">
+        <button type="button" data-tab="briefing" class="nav-tab rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#14213D] transition">구·동 실거래 브리핑</button>
+        <button type="button" data-tab="districts" class="nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#8EA0BF] transition hover:text-white">서울 25개구 비교</button>
+        <button type="button" data-tab="discrepancy" class="nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#8EA0BF] transition hover:text-white">호가 괴리율 · 현금</button>
       </nav>
     </div>
   </header>
@@ -464,17 +467,17 @@
   </main>
 
   <!-- Floating Mobile Bottom Navigation Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5E8EB] bg-white px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl sm:hidden">
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#14213D] px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl sm:hidden">
     <div class="mx-auto grid max-w-md grid-cols-3 gap-1">
-      <button type="button" data-tab="briefing" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl bg-[#E8F3FF] py-2 text-[11px] font-bold text-[#3182F6] transition">
+      <button type="button" data-tab="briefing" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8EA0BF] transition">
         <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
         <span>실거래 브리핑</span>
       </button>
-      <button type="button" data-tab="districts" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8B95A1] transition">
+      <button type="button" data-tab="districts" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8EA0BF] transition">
         <i data-lucide="map" class="h-5 w-5"></i>
         <span>서울 25개구</span>
       </button>
-      <button type="button" data-tab="discrepancy" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8B95A1] transition">
+      <button type="button" data-tab="discrepancy" class="mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8EA0BF] transition">
         <i data-lucide="radar" class="h-5 w-5"></i>
         <span>괴리율 · 현금</span>
       </button>
@@ -1598,14 +1601,14 @@
       document.querySelectorAll('.nav-tab').forEach(b => {
         const active = b.dataset.tab === tab;
         b.className = active
-          ? 'nav-tab rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#191F28] shadow-xs transition'
-          : 'nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#6B7684] transition hover:text-[#191F28]';
+          ? 'nav-tab rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#14213D] transition'
+          : 'nav-tab rounded-xl px-5 py-2 text-sm font-semibold text-[#8EA0BF] transition hover:text-white';
       });
       document.querySelectorAll('.mobile-nav-tab').forEach(b => {
         const active = b.dataset.tab === tab;
         b.className = active
-          ? 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl bg-[#F2F4F6] py-2 text-[11px] font-bold text-[#191F28] transition'
-          : 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8B95A1] transition';
+          ? 'mobile-nav-tab is-on flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 py-2 text-[11px] font-bold text-white transition'
+          : 'mobile-nav-tab flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold text-[#8EA0BF] transition';
       });
       ['briefing', 'districts', 'discrepancy'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
 
