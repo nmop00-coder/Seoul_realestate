@@ -416,20 +416,35 @@
               <select id="gap-filter-gu" class="rounded-xl bg-[#E8F3FF] px-3 py-2.5 text-xs font-bold text-[#1B64DA] focus:outline-none"></select>
               <select id="gap-filter-dong" class="rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none"></select>
             </div>
-            <div class="rounded-2xl bg-white p-4">
+            <div class="space-y-3 rounded-2xl bg-white p-4">
               <div class="flex items-baseline justify-between">
-                <label for="cash-slider" class="text-xs font-bold text-[#4E5968]">내가 준비할 수 있는 현금</label>
-                <span id="cash-display" class="tabular-nums text-2xl font-extrabold text-[#3182F6]">15.0억</span>
+                <label for="cash-slider" class="text-xs font-bold text-[#4E5968]">내가 준비할 수 있는 돈</label>
+                <span id="cash-display" class="tabular-nums text-2xl font-extrabold text-[#14213D]">5.0억</span>
               </div>
-              <input id="cash-slider" type="range" min="3" max="60" step="0.5" value="15" class="mt-3 w-full" />
-              <div class="mt-1.5 flex justify-between text-[11px] font-medium text-[#8B95A1]">
-                <span>3억</span><span>15억</span><span>30억</span><span>45억</span><span>60억</span>
+              <input id="cash-slider" type="range" min="0.5" max="40" step="0.1" value="5" class="w-full" />
+              <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F2F4F6] p-1">
+                <button type="button" data-loan="0" class="loan-btn rounded-lg py-2 text-xs font-bold">현금만</button>
+                <button type="button" data-loan="1" class="loan-btn rounded-lg py-2 text-xs font-bold">현금 + 대출</button>
               </div>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#F2F4F6] p-1">
-              <button type="button" data-finance="cash" class="finance-btn rounded-xl bg-white py-2 text-xs font-bold text-[#191F28] shadow-xs">순수 현금</button>
-              <button type="button" data-finance="ltv50" class="finance-btn rounded-xl py-2 text-xs font-semibold text-[#6B7684]">LTV 50%</button>
-              <button type="button" data-finance="gap" class="finance-btn rounded-xl py-2 text-xs font-semibold text-[#6B7684]">전세 갭투자</button>
+              <div id="loan-inputs" class="space-y-2.5">
+                <label class="block"><span class="text-[11px] font-semibold text-[#6B7684]">주택 보유</span>
+                  <select id="fin-owner" class="mt-1 w-full rounded-xl border border-[#E5E8EB] bg-white px-3 py-2.5 text-sm font-semibold text-[#191F28] focus:outline-none focus:ring-2 focus:ring-[#3182F6]">
+                    <option value="none">무주택 (LTV 40%)</option>
+                    <option value="first">생애최초 구입 (LTV 70%)</option>
+                    <option value="one">1주택 · 기존 집 처분 조건 (LTV 40%)</option>
+                    <option value="multi">집 있음 · 추가 구입 (대출 불가)</option>
+                  </select></label>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="block"><span class="text-[11px] font-semibold text-[#6B7684]">연소득(세전)</span>
+                    <div class="mt-1 flex items-center rounded-xl border border-[#E5E8EB] px-2.5 focus-within:ring-2 focus-within:ring-[#3182F6]"><input id="fin-income" type="number" inputmode="numeric" min="0" step="100" class="w-full py-2.5 text-sm font-semibold text-[#191F28] focus:outline-none" /><span class="text-[11px] text-[#8B95A1]">만</span></div></label>
+                  <label class="block"><span class="text-[11px] font-semibold text-[#6B7684]">기존 대출 연상환</span>
+                    <div class="mt-1 flex items-center rounded-xl border border-[#E5E8EB] px-2.5 focus-within:ring-2 focus-within:ring-[#3182F6]"><input id="fin-debt" type="number" inputmode="numeric" min="0" step="100" class="w-full py-2.5 text-sm font-semibold text-[#191F28] focus:outline-none" /><span class="text-[11px] text-[#8B95A1]">만</span></div></label>
+                  <label class="block"><span class="text-[11px] font-semibold text-[#6B7684]">대출 금리</span>
+                    <div class="mt-1 flex items-center rounded-xl border border-[#E5E8EB] px-2.5 focus-within:ring-2 focus-within:ring-[#3182F6]"><input id="fin-rate" type="number" inputmode="decimal" min="0" step="0.1" class="w-full py-2.5 text-sm font-semibold text-[#191F28] focus:outline-none" /><span class="text-[11px] text-[#8B95A1]">%</span></div></label>
+                </div>
+              </div>
+              <div id="budget-result" class="rounded-2xl bg-[#14213D] p-4 text-white"></div>
+              <p class="text-[10.5px] leading-relaxed text-[#8B95A1]">서울 전역 규제지역 기준(<span id="rules-asof"></span>): LTV 무주택 40%·생애최초 70%, 대출 상한 15억 이하 6억·25억 이하 4억·초과 2억, 은행 DSR 40%(스트레스 금리 +3%p, 30년). 토지거래허가구역이라 실거주 2년 조건이며 전세 끼고 사는 갭투자는 안 돼요(지정 기한 12월 31일, 연장 여부 미정). 부대비용은 취득세·중개보수 대략값. 참고용이며 실제 한도는 은행 심사로 정해져요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-gapstatus="all" class="gap-btn rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">전체</button>
@@ -557,7 +572,8 @@
       gapGu: '전체',
       gapDong: '전체',
       cash: 15.0,
-      financeMode: 'cash',
+      financeMode: 'loan',
+      fin: (() => { try { return Object.assign({ cash: 5, useLoan: true, owner: 'none', income: 7000, debtYear: 0, rate: 4.0 }, JSON.parse(localStorage.getItem('fin_v1') || '{}')); } catch (e) { return { cash: 5, useLoan: true, owner: 'none', income: 7000, debtYear: 0, rate: 4.0 }; } })(),
       gapStatus: 'all',
       selectedComplexId: null,
       editingComplexId: null,
@@ -1444,11 +1460,84 @@
 
     function focusGapMapOnSelection() { /* 괴리율 탭은 관심단지 전체를 보여주므로 지역 이동 없음 (지도는 관심단지에 맞춰 자동 확대) */ }
 
+    /*LOAN_START*/
+    // 서울(규제지역·토지거래허가구역) 주택구입 대출 규칙 — 2026-12 기준. 바뀌면 여기만 고치면 됨
+    const LOAN_RULES = {
+      asOf: '2026년 12월',
+      ltv: { none: 0.40, first: 0.70, one: 0.40, multi: 0 },   // 무주택 / 생애최초 / 1주택(기존 집 처분조건) / 유주택 추가구입
+      caps: [[15, 6], [25, 4], [Infinity, 2]],                 // 집값(억) 이하 → 대출 상한(억)
+      dsr: 0.40, stressRate: 3.0, termYears: 30,               // 은행 DSR 40%, 수도권 주담대 스트레스 금리 +3%p
+      landPermitUntil: '2026-12-31'                            // 서울 전역 토지거래허가구역(실거주 2년, 갭투자 불가)
+    };
+    const OWNER_LABEL = { none: '무주택', first: '생애최초', one: '1주택(기존 집 처분)', multi: '집 있음(추가 구입)' };
+    function loanCapByPrice(p) { for (const [lim, cap] of LOAN_RULES.caps) if (p <= lim) return cap; return 0; }
+    function annuityPV(monthly, ratePct, years) { const i = ratePct / 100 / 12, n = years * 12; return i ? monthly * (1 - Math.pow(1 + i, -n)) / i : monthly * n; }
+    function monthlyPayment(loanEok, ratePct, years = LOAN_RULES.termYears) { const P = loanEok * 1e8, i = ratePct / 100 / 12, n = years * 12; return i ? P * i / (1 - Math.pow(1 + i, -n)) : P / n; }
+    // 소득으로 빌릴 수 있는 최대액(억): 연소득·기존 대출 연 원리금은 만원 단위
+    function dsrMaxLoan(f) {
+      const yearly = Math.max(0, f.income * 1e4 * LOAN_RULES.dsr - f.debtYear * 1e4);
+      return annuityPV(yearly / 12, f.rate + LOAN_RULES.stressRate, LOAN_RULES.termYears) / 1e8;
+    }
+    // 부대비용(억, 대략): 취득세+지방교육세(1주택 85㎡ 이하 기준) + 중개보수
+    function buyCost(p) {
+      const tax = p <= 6 ? 0.011 : p <= 9 ? 0.011 + (p - 6) / 3 * 0.022 : 0.033;
+      const fee = p <= 9 ? 0.004 : p <= 12 ? 0.005 : p <= 15 ? 0.006 : 0.007;
+      return p * (tax + fee);
+    }
+    function loanFor(p, f) {
+      const parts = { ltv: p * (LOAN_RULES.ltv[f.owner] ?? 0.4), cap: loanCapByPrice(p), dsr: dsrMaxLoan(f) };
+      let by = 'ltv';
+      for (const k of ['cap', 'dsr']) if (parts[k] < parts[by]) by = k;
+      return { loan: Math.max(0, parts[by]), by, parts };
+    }
+    function cashNeeded(p, f) {
+      const l = f.useLoan ? loanFor(p, f) : { loan: 0, by: 'none', parts: {} };
+      const cost = buyCost(p);
+      return { price: p, need: p - l.loan + cost, cost, ...l };
+    }
+    // 내 돈으로 살 수 있는 최고 가격(억). 15억·25억 경계에서 대출 상한이 줄어 필요 현금이 튀므로 전 구간을 훑음
+    function maxBuyable(f) {
+      let best = 0;
+      for (let p = 0.5; p <= 120.0001; p += 0.05) if (cashNeeded(p, f).need <= f.cash + 1e-9) best = p;
+      return Math.round(best * 100) / 100;
+    }
+    /*LOAN_END*/
+
+    // 이 집(호가 우선, 없으면 실거래가)을 사려면 필요한 내 돈(억): 대출·부대비용 반영
     function calcRequiredCash(item) {
       const target = item.asking || item.price;
-      if (state.financeMode === 'ltv50') return target * 0.5;
-      if (state.financeMode === 'gap') return Math.max(0, target - (item.jeonse || 0));
-      return target;
+      return cashNeeded(target, state.fin).need;
+    }
+    function saveFin() { state.cash = state.fin.cash; try { localStorage.setItem('fin_v1', JSON.stringify(state.fin)); } catch (e) {} }
+    function renderBudget() {
+      const f = state.fin;
+      document.getElementById('cash-display').textContent = `${f.cash.toFixed(1)}억`;
+      document.getElementById('rules-asof').textContent = LOAN_RULES.asOf;
+      document.querySelectorAll('.loan-btn').forEach(b => {
+        const on = (b.dataset.loan === '1') === f.useLoan;
+        b.className = 'loan-btn rounded-lg py-2 text-xs font-bold ' + (on ? 'bg-white text-[#191F28]' : 'text-[#6B7684]');
+      });
+      document.getElementById('loan-inputs').classList.toggle('hidden', !f.useLoan);
+      const max = maxBuyable(f);
+      const r = cashNeeded(max, f);
+      const byLabel = { ltv: `LTV ${Math.round((LOAN_RULES.ltv[f.owner] ?? 0) * 100)}%`, cap: `집값 구간 상한 ${fmtEok(loanCapByPrice(max))}`, dsr: '소득(DSR 40%)', none: '' }[r.by];
+      const pay = r.loan > 0 ? Math.round(monthlyPayment(r.loan, f.rate) / 1e4) : 0;
+      let warn = '';
+      if (f.useLoan && f.owner === 'multi') warn = '집이 있는 상태에서 서울 집을 추가로 사면 주택담보대출이 나오지 않아요.';
+      else if (f.useLoan && max >= 14 && max <= 15) warn = '15억을 넘으면 대출 상한이 6억 → 4억으로 줄어 필요한 현금이 크게 늘어요.';
+      else if (f.useLoan && max > 15 && max <= 25 && max >= 24) warn = '25억을 넘으면 대출 상한이 4억 → 2억으로 줄어요.';
+      document.getElementById('budget-result').innerHTML = `
+        <p class="text-[11px] font-semibold text-[#9FB0CC]">${f.useLoan ? '내 돈 + 대출로' : '현금만으로'} 살 수 있는 집</p>
+        <p class="mt-0.5"><span class="tabular-nums text-[28px] font-extrabold tracking-[-0.02em]">최대 ${fmtEok(max)}</span></p>
+        <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-[11px]">
+          <div><dt class="text-[#9FB0CC]">대출</dt><dd class="tabular-nums mt-0.5 text-sm font-bold">${fmtEok(r.loan)}</dd>${r.loan > 0 ? `<dd class="text-[10px] text-[#7FB2FF]">${byLabel} 기준</dd>` : ''}</div>
+          <div><dt class="text-[#9FB0CC]">집값 중 내 돈</dt><dd class="tabular-nums mt-0.5 text-sm font-bold">${fmtEok(Math.max(0, max - r.loan))}</dd></div>
+          <div><dt class="text-[#9FB0CC]">부대비용</dt><dd class="tabular-nums mt-0.5 text-sm font-bold">${fmtEok(r.cost)}</dd><dd class="text-[10px] text-[#9FB0CC]">취득세·중개</dd></div>
+        </dl>
+        ${pay ? `<p class="mt-2.5 text-[11px] text-[#BFD6FF]">월 상환 약 <b class="tabular-nums text-white">${pay.toLocaleString()}만원</b> (금리 ${f.rate}% · ${LOAN_RULES.termYears}년 원리금균등)</p>` : ''}
+        ${f.useLoan ? `<p class="mt-1 text-[11px] text-[#BFD6FF]">소득으로 빌릴 수 있는 최대 ${fmtEok(dsrMaxLoan(f))}</p>` : ''}
+        ${warn ? `<p class="mt-2.5 rounded-lg bg-[#F04452]/15 px-2.5 py-2 text-[11px] font-semibold text-[#FFB3BA]">${warn}</p>` : ''}`;
+      return max;
     }
 
     function getGapCat(pct) {
@@ -1499,12 +1588,12 @@
       items.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.gapPct == null) - (b.gapPct == null) || (a.gapPct || 0) - (b.gapPct || 0));
 
       document.getElementById('affordable-count').textContent = `${items.length.toLocaleString()}개`;
-      document.getElementById('cash-display').textContent = `${state.cash.toFixed(1)}억`;
       const scopeLabel = state.gapGu === '전체' ? '서울 전체' : (state.gapDong === '전체' ? state.gapGu : `${state.gapGu} ${state.gapDong}`);
       document.getElementById('gap-map-title').textContent = `${scopeLabel} 괴리율 지도`;
-      const finLabel = { cash: '순수 현금', ltv50: 'LTV 50%', gap: '전세 갭투자' }[state.financeMode];
+      const maxBuy = renderBudget();
+      const finLabel = state.fin.useLoan ? `대출 포함 최대 ${fmtEok(maxBuy)}` : `현금 최대 ${fmtEok(maxBuy)}`;
       const stLabel = { all: '', under: ' · 저평가', fair: ' · 적정', over: ' · 고평가' }[state.gapStatus];
-      document.getElementById('gap-filter-summary').textContent = `${state.cash.toFixed(1)}억 · ${finLabel}${stLabel}`;
+      document.getElementById('gap-filter-summary').textContent = `${state.fin.cash.toFixed(1)}억 · ${finLabel}${stLabel}`;
       const cnt = k => items.filter(x => x.gapCat.key === k).length;
       document.getElementById('gap-summary').innerHTML = items.length
         ? `<span class="rounded-full bg-[#E8F1FF] px-2.5 py-1 text-[#1B57C4]">저평가 ${cnt('under')}</span><span class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#4E5968]">적정 ${cnt('fair')}</span><span class="rounded-full bg-[#FFECEF] px-2.5 py-1 text-[#F04452]">프리미엄 ${cnt('over')}</span>${state.pinRowId ? '<button type="button" id="btn-unpin" class="rounded-full bg-[#F2F4F6] px-2.5 py-1 text-[#6B7684]">검색 고정 해제 ✕</button>' : ''}`
@@ -1538,7 +1627,7 @@
       if (!items.length) {
         container.innerHTML = (wo && !SRE.counts().total)
           ? `<div class="rounded-2xl bg-[#F8FAFC] px-4 py-10 text-center"><p class="text-sm font-bold text-[#191F28]">아직 관심단지가 없어요</p><p class="mt-1.5 text-xs leading-relaxed text-[#8B95A1]">위 검색창에 단지명을 입력하고<br/>비슷한 이름 중에서 골라 등록해 보세요.</p><button type="button" id="btn-focus-search" class="mt-4 rounded-2xl bg-[#3182F6] px-5 py-2.5 text-xs font-bold text-white">단지 검색하기</button></div>`
-          : `<div class="rounded-2xl bg-[#F8FAFC] py-10 text-center text-xs font-medium text-[#8B95A1]">${wo ? '조건에 맞는 관심단지가 없습니다.' : `가용 현금(${state.cash.toFixed(1)}억) 조건에 맞는 매물이 없습니다.`}<br/>조건 설정에서 현금을 늘리거나 LTV 50% · 갭투자로 바꿔보세요.</div>`;
+          : `<div class="rounded-2xl bg-[#F8FAFC] py-10 text-center text-xs font-medium text-[#8B95A1]">${wo ? '조건에 맞는 관심단지가 없습니다.' : `내 돈(${state.fin.cash.toFixed(1)}억)으로 살 수 있는 매물이 없습니다.`}<br/>조건 설정에서 금액이나 대출 조건을 바꿔보세요.</div>`;
         const fb = document.getElementById('btn-focus-search');
         if (fb) fb.addEventListener('click', () => { const i = document.getElementById('search-complex-3'); i.scrollIntoView({ block: 'center' }); i.focus(); });
         return;
@@ -1563,7 +1652,7 @@
           <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center text-xs shadow-2xs">
             <div><div class="text-[10px] font-medium text-[#8B95A1]">실거래가</div><div class="tabular-nums mt-0.5 font-bold text-[#333D4B]">${fmtEok(item.price)}</div></div>
             <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 font-bold text-[#191F28]">${item.asking ? fmtEok(item.asking) : '-'}</div>${item.askingAt ? `<div class="text-[9px] text-[#8B95A1]">${item.askingLow ? `최저 ${fmtEok(item.askingLow)} · ` : ''}${item.listings ? `${item.listings}건` : ''}</div><div class="text-[9px] text-[#B0B8C1]">${item.askingAt.slice(11, 16)} 수집</div>` : `<div class="text-[9px] text-[#B0B8C1]">${stale ? '직접 입력값' : '호가 수집 대기'}</div>`}</div>
-            <div><div class="text-[10px] font-medium text-[#8B95A1]">필요 현금</div><div class="tabular-nums mt-0.5 font-extrabold ${item.short ? 'text-[#F04452]' : 'text-[#3182F6]'}">${fmtEok(item.reqCash)}</div>${item.short ? '<div class="text-[9px] text-[#F04452]">현금 부족</div>' : ''}</div>
+            <div><div class="text-[10px] font-medium text-[#8B95A1]">필요한 내 돈</div><div class="tabular-nums mt-0.5 font-extrabold ${item.short ? 'text-[#F04452]' : 'text-[#3182F6]'}">${fmtEok(item.reqCash)}</div>${item.short ? '<div class="text-[9px] text-[#F04452]">현금 부족</div>' : ''}</div>
           </div>
         </div>`;
       }).join('') + (items.length > state.gapListLimit
@@ -1673,16 +1762,17 @@
     });
     document.getElementById('gap-filter-dong').addEventListener('change', e => { state.gapDong = e.target.value; state.gapListLimit = 50; state.selectedComplexId = null; renderDiscrepancy(); });
 
-    document.getElementById('cash-slider').addEventListener('input', e => { state.cash = parseFloat(e.target.value); renderDiscrepancy(); });
-    document.querySelectorAll('.finance-btn').forEach(btn => btn.addEventListener('click', () => {
-      state.financeMode = btn.dataset.finance;
-      document.querySelectorAll('.finance-btn').forEach(b => {
-        b.className = b.dataset.finance === state.financeMode
-          ? 'finance-btn rounded-xl bg-white py-2 text-xs font-bold text-[#191F28] shadow-xs'
-          : 'finance-btn rounded-xl py-2 text-xs font-semibold text-[#6B7684]';
-      });
-      renderDiscrepancy();
-    }));
+    (function initBudget() {
+      const f = state.fin; state.cash = f.cash;
+      const set = (id, v) => { document.getElementById(id).value = v; };
+      set('cash-slider', f.cash); set('fin-owner', f.owner); set('fin-income', f.income); set('fin-debt', f.debtYear); set('fin-rate', f.rate);
+      const upd = () => { saveFin(); renderDiscrepancy(); };
+      document.getElementById('cash-slider').addEventListener('input', e => { f.cash = parseFloat(e.target.value); upd(); });
+      document.querySelectorAll('.loan-btn').forEach(b => b.addEventListener('click', () => { f.useLoan = b.dataset.loan === '1'; upd(); }));
+      document.getElementById('fin-owner').addEventListener('change', e => { f.owner = e.target.value; upd(); });
+      const num = (id, key) => document.getElementById(id).addEventListener('input', e => { const v = parseFloat(e.target.value); f[key] = isFinite(v) && v >= 0 ? v : 0; upd(); });
+      num('fin-income', 'income'); num('fin-debt', 'debtYear'); num('fin-rate', 'rate');
+    })();
 
     document.querySelectorAll('.gap-btn').forEach(btn => btn.addEventListener('click', () => {
       state.gapStatus = btn.dataset.gapstatus;
