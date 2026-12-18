@@ -56,7 +56,9 @@ def save(p, obj):
 
 
 def git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    # pythonw(창 없음)로 돌 때 git 이 검은 콘솔 창을 띄우지 않도록 CREATE_NO_WINDOW
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, creationflags=flags)
 
 
 def get_json(path, **params):
