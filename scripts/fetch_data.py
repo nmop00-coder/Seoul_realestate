@@ -375,6 +375,14 @@ def main():
     jobs.sort(key=lambda j: (j[0] >= FRESH_MONTHS, not j[1].startswith("apt_"), j[0]))
     with ThreadPoolExecutor(WORKERS) as ex:
         got = list(ex.map(lambda j: store.get(j[1], SEOUL_GU_CODES[j[2]], j[3]), jobs))
+    # 연결이 끊겨 실패한 것은 잠시 쉬었다가 한 번 더 (바로 재시도하면 또 끊기는 경우가 많음)
+    failed = [i for i, rows in enumerate(got) if rows is None and jobs[i][1] not in store.blocked]
+    if failed and len(failed) < len(jobs) * 0.3 and not out_of_time():
+        print(f"실패한 {len(failed)}건 다시 받기")
+        time.sleep(60)
+        for i in failed:
+            got[i] = store.get(jobs[i][1], SEOUL_GU_CODES[jobs[i][2]], jobs[i][3])
+            store.stat["missing"] -= 1  # 같은 칸을 두 번 세지 않음
     raw = {g["gu"]: {} for g in gus}
     for (_, kind, gu, ym), rows in zip(jobs, got):
         raw[gu][(kind, ym)] = rows
