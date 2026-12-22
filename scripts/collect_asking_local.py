@@ -25,6 +25,8 @@ WATCH = ROOT / "watchlist.json"
 ASKING = ROOT / "asking.json"
 DATA = ROOT / "data.json"
 LOCK = ROOT / ".collect.lock"
+OUTBOX = ROOT / ".alerts_pending.json"  # 보내지 못한 알림 (이 PC 에만 있고 GitHub 에는 안 올라감)
+DATA_STALE_DAYS = 2   # 실거래가 자료가 이만큼 안 바뀌면 알림
 KST = timezone(timedelta(hours=9))
 SLOW_PER_RUN = 20  # fast_max(20) + 20 = 실행당 40개 → 20분 안에 끝나도록
 HEARTBEAT_MIN = 60
@@ -61,6 +63,15 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, creationflags=flags)
 
 
+def sync():
+    """원격 최신을 받아 옴. 충돌로 멈추면 되돌려서 다음 실행까지 막히지 않게 함."""
+    r = git("pull", "--rebase", "--autostash")
+    if r.returncode:
+        print("pull 실패:", r.stderr.strip()[:200])
+        git("rebase", "--abort")
+    return r.returncode == 0
+
+
 def get_json(path, **params):
     """직방 API GET 1회. 차단 징후면 Blocked, 그 외 HTTP 오류는 HTTPError."""
     r = SESSION.get(API + path, params=params, timeout=20)
@@ -91,12 +102,25 @@ def clean_name(s):
     return re.sub(r"\(.*?\)", "", s or "").strip()
 
 
+def name_core(name, dong_base):
+    """동 이름·차수의 위치가 달라도 같은 단지로 보기 위한 비교값.
+    '양평현대6차'(국토부) 와 '양평동6차현대'(직방) → 둘 다 ('현대', '6차')."""
+    n = norm_name(clean_name(name))
+    for d in (dong_base, re.sub(r"동$", "", dong_base)):
+        if len(d) >= 2 and n.startswith(d) and len(n) > len(d):
+            n = n[len(d):]
+            break
+    nums = "".join(re.findall(r"\d+차", n))
+    return re.sub(r"\d+차", "", n), nums
+
+
 def find_zigbang_id(item):
     """구·동·단지명으로 직방 단지번호 검색. 이름은 정확히 같으면 우선, 아니면 서로 포함되는 것. 못 찾으면 None."""
     name = clean_name(item["name"])
     want = norm_name(name)
     dong_base = re.sub(r"\d+가$", "", item["dong"])  # '양평동3가' → '양평동'
-    for q in dict.fromkeys([name, f"{item['dong']} {name}"]):
+    core = name_core(name, dong_base)
+    for q in dict.fromkeys([name, f"{item['dong']} {name}", f"{dong_base} {core[0]}".strip()]):
         j = get_json("/common/v2/search", serviceType="아파트", q=q, os="web")
         cands = []
         for x in (j.get("data") or {}).get("items", []):
@@ -107,7 +131,10 @@ def find_zigbang_id(item):
             if not (l3 == item["dong"] or l3.startswith(dong_base)):
                 continue
             n = norm_name(clean_name(x.get("name")))
-            score = 3 if n == want else 2 if (want in n or n in want) else 0
+            c = name_core(x.get("name"), dong_base)
+            if c[1] != core[1]:  # 3차와 6차는 다른 단지
+                continue
+            score = 3 if n == want else 2.5 if c == core else 2 if (want in n or n in want) else 0
             if score:
                 cands.append((score + (l3 == item["dong"]), x["id"], x.get("name")))
         if cands:
@@ -152,6 +179,40 @@ def listing_sig(x):
 
 
 def notify(text):
+    """보내기 실패(인터넷 끊김 등)하면 파일에 적어 두고 다음 실행 때 다시 보냄."""
+    ok = send(text)
+    if not ok and os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"):
+        save(OUTBOX, (load(OUTBOX, []) + [text])[-30:])
+    return ok
+
+
+def flush_outbox():
+    if not OUTBOX.exists():
+        return
+    left = load(OUTBOX, [])
+    while left and send(left[0]):
+        left.pop(0)
+    if left:
+        save(OUTBOX, left)
+    else:
+        OUTBOX.unlink()
+
+
+def check_data_age(state, data):
+    """실거래가 자동 갱신(GitHub)이 멈췄으면 하루 한 번 알림."""
+    try:
+        d = datetime.strptime((data.get("meta") or {}).get("updatedAt", ""), "%Y-%m-%d").date()
+    except ValueError:
+        return
+    today = datetime.now(KST).date()
+    meta = state.setdefault("meta", {})
+    if (today - d).days >= DATA_STALE_DAYS and meta.get("staleAlert") != str(today):
+        meta["staleAlert"] = str(today)
+        notify(f"[점검 필요] 실거래가 자료가 {d}에 멈춰 있어요 ({(today - d).days}일 전).\n"
+               "GitHub Actions 에서 Run workflow 를 눌러 주세요.")
+
+
+def send(text):
     tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     print("[알림]", text.replace("\n", " | "))
     if tok and chat:
@@ -160,7 +221,7 @@ def notify(text):
                               data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"}, timeout=10)
             return r.ok
         except requests.RequestException as e:
-            print("텔레그램 실패:", e)
+            print("텔레그램 실패:", type(e).__name__)  # 오류 문구에는 토큰이 든 주소가 섞일 수 있음
     return False
 
 
@@ -214,6 +275,9 @@ def collect(todo, wl, state, data):
     for it in todo:
         try:
             if not it.get("zigbangId"):
+                miss = state["items"].get(it["id"], {}).get("notFoundAt", "")
+                if miss[:10] == now()[:10]:  # 못 찾은 단지는 하루 한 번만 다시 검색
+                    continue
                 if not first:
                     time.sleep(random.uniform(*GAP_SEC))
                 first = False
@@ -221,8 +285,10 @@ def collect(todo, wl, state, data):
                 strikes = 0
                 if not zid:
                     print("직방 단지 못 찾음:", it["id"])
+                    state["items"].setdefault(it["id"], {})["notFoundAt"] = now()
                     continue
                 it["zigbangId"] = zid
+                state["items"].get(it["id"], {}).pop("notFoundAt", None)
                 wl_changed = True
                 print("직방 단지번호:", it["id"], "->", zid)
             if not first:
@@ -244,7 +310,12 @@ def collect(todo, wl, state, data):
 
         if res is None:
             print("해당 면적 매매 매물 없음:", it["id"])
-            state["items"][it["id"]] = {**state["items"].get(it["id"], {}),
+            old = state["items"].get(it["id"], {})
+            # 매물이 사라졌는데 예전 호가가 '현재 호가'로 남지 않게 지움
+            if old.get("asking") is not None:
+                changed = True
+                old = {**old, "lastAsking": old["asking"]}
+            state["items"][it["id"]] = {**old, "asking": None, "prev": None, "low": None, "sigs": {},
                                         "listings": 0, "checkedAt": now()}
             continue
         ask = res["asking"]
@@ -292,7 +363,7 @@ def main():
     LOCK.write_text(now())
     try:
         if args.push:
-            git("pull", "--rebase", "--autostash")
+            sync()
         wl = load(WATCH, {"limits": {}, "items": []})
         lim = wl.get("limits", {})
         items = wl["items"][: lim.get("total_max", 200)]
@@ -305,6 +376,8 @@ def main():
             slow.sort(key=lambda i: state["items"].get(i["id"], {}).get("checkedAt", ""))
             todo = fast + slow[:SLOW_PER_RUN]
         data = load(DATA, {})
+        flush_outbox()
+        check_data_age(state, data)
         check_trades(items, state, data)
 
         changed, wl_changed = collect(todo, wl, state, data)
@@ -325,6 +398,8 @@ def main():
             git("add", "asking.json", "watchlist.json")
             git("commit", "-m", f"asking {meta['updatedAt']}")
             r = git("push")
+            if r.returncode and sync():  # 그사이 다른 커밋이 올라왔으면 받아서 한 번 더
+                r = git("push")
             print("push:", r.returncode, r.stderr.strip()[:200])
         else:
             save(ASKING, state)

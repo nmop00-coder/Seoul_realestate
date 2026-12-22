@@ -180,8 +180,8 @@
           <div class="flex items-center gap-2">
             <h1 class="truncate text-[17px] font-extrabold tracking-tight text-white">서울부동산 AI</h1>
             <span id="update-date-badge" class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#BFD6FF]">
-              <span class="h-1.5 w-1.5 rounded-full bg-[#00B894]"></span>
-              <span id="update-date-text">2026-12-06</span>
+              <span id="update-date-dot" class="h-1.5 w-1.5 rounded-full bg-[#00B894]"></span>
+              <span id="update-date-text">불러오는 중</span>
             </span>
           </div>
           <p id="data-source-text" class="truncate text-[11px] font-medium text-[#8EA0BF]">국토교통부 서울 25개구 실거래가</p>
@@ -216,6 +216,7 @@
       </nav>
     </div>
   </header>
+  <div id="data-notice" class="hidden bg-[#FFF4E0] px-4 py-2.5 text-center text-xs font-semibold text-[#8A5A00]" role="status"></div>
 
   <main class="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
     <!-- =========================================================
@@ -230,7 +231,7 @@
         </div>
         <div class="mt-1 flex items-baseline gap-2">
           <span id="kpi-median" class="tabular-nums text-[34px] font-extrabold tracking-[-0.03em] text-[#191F28]">-</span>
-          <span class="text-sm font-semibold text-[#8B95A1]">중위 실거래가</span>
+          <span id="kpi-median-label" class="text-sm font-semibold text-[#8B95A1]">중위 실거래가</span>
         </div>
         <dl class="mt-4 grid grid-cols-3 gap-3 border-t border-[#F2F4F6] pt-3.5">
           <div><dt class="text-[11px] font-medium text-[#8B95A1]">평균 전세가율</dt><dd id="kpi-jeonse-ratio" class="tabular-nums mt-0.5 text-[15px] font-bold text-[#191F28]">-</dd></div>
@@ -254,15 +255,16 @@
           <select id="filter-dong" class="hidden rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]"></select>
           <select id="filter-period" class="w-full rounded-xl bg-[#F2F4F6] px-3 py-2.5 text-xs font-semibold text-[#333D4B] focus:outline-none focus:ring-2 focus:ring-[#3182F6]">
             <option value="ALL" selected>전체 기간</option>
-            <option value="2026H2">2026 하반기</option>
-            <option value="2026Q2">2026 4~6월</option>
+            <option value="30">최근 1개월</option>
+            <option value="90">최근 3개월</option>
+            <option value="180">최근 6개월</option>
           </select>
         </div>
 
         <!-- Horizontal scrollable pills -->
         <div class="no-scrollbar flex gap-1.5 overflow-x-auto pt-0.5" id="property-type-buttons">
-          <button type="button" data-ptype="전체" class="ptype-btn shrink-0 rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">전체</button>
-          <button type="button" data-ptype="아파트 매매" class="ptype-btn shrink-0 rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-semibold text-[#4E5968]">아파트 매매</button>
+          <button type="button" data-ptype="전체" class="ptype-btn shrink-0 rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-semibold text-[#4E5968]">전체</button>
+          <button type="button" data-ptype="아파트 매매" class="ptype-btn shrink-0 rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">아파트 매매</button>
           <button type="button" data-ptype="아파트 전세" class="ptype-btn shrink-0 rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-semibold text-[#4E5968]">아파트 전세</button>
           <button type="button" data-ptype="연립·다세대" class="ptype-btn shrink-0 rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-semibold text-[#4E5968]">빌라(연립·다세대)</button>
           <button type="button" data-ptype="오피스텔" class="ptype-btn shrink-0 rounded-full bg-[#F2F4F6] px-3.5 py-1.5 text-xs font-semibold text-[#4E5968]">오피스텔</button>
@@ -338,8 +340,6 @@
             <option value="change">기간 변동률 (%)</option>
           </select>
           <select id="district-period-compare" class="flex-1 rounded-xl bg-[#F2F4F6] px-3 py-2 text-xs font-bold text-[#333D4B] sm:flex-none">
-            <option value="q1_q2">1~3월 vs 4~6월</option>
-            <option value="q2_q3" selected>4~6월 vs 6~8월</option>
           </select>
           <button id="btn-jump-selected-gu" type="button" class="hidden w-full rounded-xl bg-[#3182F6] px-4 py-2 text-xs font-bold text-white shadow-xs sm:w-auto">
             선택 구 브리핑 보기 →
@@ -456,7 +456,7 @@
                 </div>
               </div>
               <div id="budget-result" class="rounded-2xl bg-[#14213D] p-4 text-white"></div>
-              <p class="text-[10.5px] leading-relaxed text-[#8B95A1]">서울 전역 규제지역 기준(<span id="rules-asof"></span>): LTV 무주택 40%·생애최초 70%, 대출 상한 15억 이하 6억·25억 이하 4억·초과 2억, 은행 DSR 40%(스트레스 금리 +3%p, 30년). 토지거래허가구역이라 실거주 2년 조건이며 전세 끼고 사는 갭투자는 안 돼요(지정 기한 12월 31일, 연장 여부 미정). 부대비용은 취득세·중개보수 대략값. 참고용이며 실제 한도는 은행 심사로 정해져요.</p>
+              <p class="text-[10.5px] leading-relaxed text-[#8B95A1]">서울 전역 규제지역 기준(<span id="rules-asof"></span>): LTV 무주택 40%·생애최초 70%, 대출 상한 15억 이하 6억·25억 이하 4억·초과 2억, 은행 DSR 40%(스트레스 금리 +3%p, 30년). 토지거래허가구역이라 실거주 2년 조건이며 전세 끼고 사는 갭투자는 안 돼요(2027년 6월 30일까지 연장됨. 규제지역도 유지). 부대비용은 취득세·중개보수 대략값. 참고용이며 실제 한도는 은행 심사로 정해져요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-gapstatus="all" class="gap-btn rounded-full bg-[#191F28] px-3.5 py-1.5 text-xs font-bold text-white">전체</button>
@@ -511,7 +511,7 @@
     </div>
   </nav>
 
-  <script src="./app_watchlist.js?v=20261210b"></script>
+  <script src="./app_watchlist.js?v=20261222a"></script>
   <script>
     const SEOUL_25_GUS = [
       "강남구","강동구","강북구","강서구","관악구","광진구","구로구","금천구",
@@ -519,59 +519,18 @@
       "성북구","송파구","양천구","영등포구","용산구","은평구","종로구","중구","중랑구"
     ];
 
+    // 불러오기 전/실패 시에는 빈 화면 (예시 숫자를 실제 시세처럼 보이지 않게). 구 위치만 가짐
     const DEFAULT_DATA = {
-      meta: { source: "국토교통부 서울 25개구 실거래가 (2026)", updatedAt: "2026-12-06" },
-      seoulBriefing: [
-        { id: 101, gu: "강남구", dong: "대치동", type: "아파트 매매", name: "래미안대치팰리스", area: "84.97㎡", price: 38.5, jeonse: 15.5, asking: 37.8, date: "2026-11-22", period: "2026H2", count: 48, lat: 37.4987, lng: 127.0586 },
-        { id: 102, gu: "강남구", dong: "개포동", type: "아파트 매매", name: "개포래미안포레스트", area: "84.86㎡", price: 32.0, jeonse: 13.0, asking: 31.0, date: "2026-11-18", period: "2026H2", count: 62, lat: 37.4792, lng: 127.0543 },
-        { id: 201, gu: "서초구", dong: "반포동", type: "아파트 매매", name: "래미안원베일리", area: "84.98㎡", price: 53.5, jeonse: 21.0, asking: 54.9, date: "2026-11-24", period: "2026H2", count: 86, lat: 37.5068, lng: 126.9982 },
-        { id: 301, gu: "송파구", dong: "잠실동", type: "아파트 매매", name: "리센츠", area: "84.99㎡", price: 34.0, jeonse: 14.0, asking: 32.8, date: "2026-11-25", period: "2026H2", count: 181, lat: 37.5125, lng: 127.0888 },
-        { id: 302, gu: "송파구", dong: "잠실동", type: "아파트 매매", name: "잠실엘스", area: "84.80㎡", price: 33.0, jeonse: 12.95, asking: 31.5, date: "2026-11-11", period: "2026H2", count: 146, lat: 37.5122, lng: 127.0815 },
-        { id: 303, gu: "송파구", dong: "가락동", type: "아파트 매매", name: "헬리오시티", area: "84.98㎡", price: 28.3, jeonse: 12.5, asking: 27.2, date: "2026-11-18", period: "2026H2", count: 172, lat: 37.4978, lng: 127.1075 },
-        { id: 401, gu: "용산구", dong: "이촌동", type: "아파트 매매", name: "래미안첼리투스", area: "124.02㎡", price: 43.0, jeonse: 16.0, asking: 44.5, date: "2026-11-14", period: "2026H2", count: 19, lat: 37.5173, lng: 126.9765 },
-        { id: 501, gu: "성동구", dong: "옥수동", type: "아파트 매매", name: "래미안옥수리버젠", area: "84.81㎡", price: 24.5, jeonse: 10.5, asking: 23.8, date: "2026-11-20", period: "2026H2", count: 51, lat: 37.5425, lng: 127.0155 },
-        { id: 601, gu: "마포구", dong: "아현동", type: "아파트 매매", name: "마포래미안푸르지오", area: "84.89㎡", price: 25.0, jeonse: 10.8, asking: 24.4, date: "2026-11-10", period: "2026H2", count: 94, lat: 37.5542, lng: 126.9532 },
-        { id: 801, gu: "동작구", dong: "흑석동", type: "아파트 매매", name: "아크로리버하임", area: "84.91㎡", price: 26.2, jeonse: 11.2, asking: 25.5, date: "2026-11-19", period: "2026H2", count: 47, lat: 37.5092, lng: 126.9615 },
-        { id: 901, gu: "강동구", dong: "둔촌동", type: "아파트 매매", name: "올림픽파크포레온", area: "84.95㎡", price: 29.5, jeonse: 11.5, asking: 28.6, date: "2026-11-13", period: "2026H2", count: 142, lat: 37.5238, lng: 127.1415 },
-        { id: 1101, gu: "양천구", dong: "목동", type: "아파트 매매", name: "목동신시가지7단지", area: "66.60㎡", price: 23.2, jeonse: 6.8, asking: 24.0, date: "2026-11-15", period: "2026H2", count: 58, lat: 37.5272, lng: 126.8725 },
-        { id: 1701, gu: "강서구", dong: "마곡동", type: "아파트 매매", name: "마곡엠밸리7단지", area: "84.95㎡", price: 16.7, jeonse: 7.9, asking: 16.2, date: "2026-11-16", period: "2026H2", count: 71, lat: 37.5655, lng: 126.8245 },
-        { id: 1801, gu: "관악구", dong: "봉천동", type: "아파트 매매", name: "관악드림타운", area: "84.88㎡", price: 13.4, jeonse: 6.2, asking: 13.0, date: "2026-11-04", period: "2026H2", count: 88, lat: 37.4892, lng: 126.9535 },
-        { id: 2001, gu: "노원구", dong: "중계동", type: "아파트 매매", name: "중계청구3차", area: "84.77㎡", price: 11.8, jeonse: 5.8, asking: 11.4, date: "2026-11-20", period: "2026H2", count: 65, lat: 37.6512, lng: 127.0715 }
-      ],
-      seoul25Gu: [
-        { gu: "강남구", q1: 26.6, q2: 27.0, q3: 28.0, pyeong: 12403, count: 502, lat: 37.5172, lng: 127.0473 },
-        { gu: "서초구", q1: 24.5, q2: 23.2, q3: 22.45, pyeong: 7985, count: 430, lat: 37.4837, lng: 127.0324 },
-        { gu: "용산구", q1: 19.6, q2: 20.1, q3: 20.5, pyeong: 8177, count: 187, lat: 37.5326, lng: 126.9905 },
-        { gu: "송파구", q1: 18.1, q2: 18.8, q3: 19.48, pyeong: 8389, count: 782, lat: 37.5145, lng: 127.1059 },
-        { gu: "성동구", q1: 16.4, q2: 17.1, q3: 17.7, pyeong: 7832, count: 293, lat: 37.5633, lng: 127.0371 },
-        { gu: "마포구", q1: 14.2, q2: 14.5, q3: 14.8, pyeong: 6205, count: 428, lat: 37.5663, lng: 126.9016 },
-        { gu: "중구", q1: 12.9, q2: 13.6, q3: 14.1, pyeong: 5791, count: 177, lat: 37.5641, lng: 126.9979 },
-        { gu: "광진구", q1: 13.7, q2: 13.9, q3: 14.0, pyeong: 6375, count: 212, lat: 37.5385, lng: 127.0823 },
-        { gu: "동작구", q1: 13.3, q2: 13.7, q3: 14.0, pyeong: 6360, count: 527, lat: 37.5124, lng: 126.9393 },
-        { gu: "강동구", q1: 12.7, q2: 13.2, q3: 13.6, pyeong: 6114, count: 737, lat: 37.5301, lng: 127.1238 },
-        { gu: "영등포구", q1: 12.1, q2: 12.7, q3: 13.15, pyeong: 6160, count: 677, lat: 37.5264, lng: 126.8962 },
-        { gu: "양천구", q1: 11.8, q2: 11.5, q3: 11.28, pyeong: 4888, count: 578, lat: 37.5169, lng: 126.8664 },
-        { gu: "서대문구", q1: 10.2, q2: 10.5, q3: 10.79, pyeong: 4802, count: 590, lat: 37.5791, lng: 126.9368 },
-        { gu: "동대문구", q1: 9.6, q2: 10.2, q3: 10.7, pyeong: 4716, count: 623, lat: 37.5744, lng: 127.0395 },
-        { gu: "종로구", q1: 10.9, q2: 10.7, q3: 10.5, pyeong: 4623, count: 99, lat: 37.5730, lng: 126.9794 },
-        { gu: "성북구", q1: 8.9, q2: 9.4, q3: 9.85, pyeong: 4244, count: 830, lat: 37.5894, lng: 127.0167 },
-        { gu: "강서구", q1: 8.3, q2: 8.7, q3: 9.0, pyeong: 4405, count: 1061, lat: 37.5509, lng: 126.8495 },
-        { gu: "관악구", q1: 7.8, q2: 8.0, q3: 8.15, pyeong: 3820, count: 412, lat: 37.4784, lng: 126.9516 },
-        { gu: "구로구", q1: 7.1, q2: 7.25, q3: 7.38, pyeong: 3450, count: 580, lat: 37.4954, lng: 126.8874 },
-        { gu: "강북구", q1: 6.6, q2: 6.75, q3: 6.88, pyeong: 3180, count: 290, lat: 37.6396, lng: 127.0257 },
-        { gu: "노원구", q1: 6.0, q2: 6.45, q3: 6.8, pyeong: 3320, count: 940, lat: 37.6542, lng: 127.0568 },
-        { gu: "은평구", q1: 6.4, q2: 6.55, q3: 6.69, pyeong: 3490, count: 510, lat: 37.6027, lng: 126.9291 },
-        { gu: "금천구", q1: 5.8, q2: 5.9, q3: 6.0, pyeong: 2950, count: 240, lat: 37.4569, lng: 126.8956 },
-        { gu: "도봉구", q1: 5.4, q2: 5.55, q3: 5.69, pyeong: 2520, count: 495, lat: 37.6688, lng: 127.0471 },
-        { gu: "중랑구", q1: 5.6, q2: 5.4, q3: 5.23, pyeong: 3858, count: 928, lat: 37.6066, lng: 127.0927 }
-      ]
+      meta: {},
+      seoulBriefing: [],
+      seoul25Gu: [["강남구",37.5172,127.0473], ["서초구",37.4837,127.0324], ["용산구",37.5326,126.9905], ["송파구",37.5145,127.1059], ["성동구",37.5633,127.0371], ["마포구",37.5663,126.9016], ["중구",37.5641,126.9979], ["광진구",37.5385,127.0823], ["동작구",37.5124,126.9393], ["강동구",37.5301,127.1238], ["영등포구",37.5264,126.8962], ["양천구",37.5169,126.8664], ["서대문구",37.5791,126.9368], ["동대문구",37.5744,127.0395], ["종로구",37.5730,126.9794], ["성북구",37.5894,127.0167], ["강서구",37.5509,126.8495], ["관악구",37.4784,126.9516], ["구로구",37.4954,126.8874], ["강북구",37.6396,127.0257], ["노원구",37.6542,127.0568], ["은평구",37.6027,126.9291], ["금천구",37.4569,126.8956], ["도봉구",37.6688,127.0471], ["중랑구",37.6066,127.0927]].map(([gu, lat, lng]) => ({ gu, lat, lng, q3: null, pyeong: null, count: 0 }))
     };
 
     let APP_DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
 
     const state = {
       activeTab: 'briefing',
-      ptype: '전체',
+      ptype: '아파트 매매',  // 빌라·오피스텔까지 섞으면 중위가가 왜곡되어 아파트를 기본으로
       gu: '전체',
       dong: '전체',
       period: 'ALL',
@@ -579,7 +538,7 @@
       sortBy: 'date',
       sortDir: 'desc',
       districtMetric: 'median',
-      districtCompare: 'q2_q3',
+      districtCompare: '',
       selectedGu: null,
       gapGu: '전체',
       gapDong: '전체',
@@ -737,7 +696,7 @@
       const hasAsk = !!row.asking;
       const gapPct = hasAsk && row.price > 0 ? ((row.asking - row.price) / row.price) * 100 : null;
       const cat = gapPct == null ? null : getGapCat(gapPct);
-      const askSub = a && a.checkedAt ? `${a.low ? `최저 ${fmtEok(a.low)} · ` : ''}${a.listings ? `${a.listings}건 · ` : ''}${a.checkedAt.slice(11, 16)} 수집` : (hasAsk ? '직접 입력값' : '수집 대기');
+      const askSub = a && a.checkedAt && hasAsk ? `${a.low ? `최저 ${fmtEok(a.low)} · ` : ''}${a.listings ? `${a.listings}건 · ` : ''}${a.checkedAt.slice(11, 16)} 수집` : (hasAsk ? '직접 입력값' : askingNote(row));
       document.getElementById('cx-info').innerHTML = `
         <div class="grid grid-cols-3 gap-2 rounded-2xl bg-[#F8FAFC] p-3 text-center">
           <div><div class="text-[10px] font-medium text-[#8B95A1]">최근 실거래</div><div class="tabular-nums mt-0.5 text-base font-extrabold text-[#333D4B]">${fmtEok(row.price)}</div><div class="text-[10px] text-[#8B95A1]">${esc((row.date || '').slice(2))}</div></div>
@@ -748,7 +707,11 @@
           <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#191F28]">${row.jeonse ? fmtEok(row.jeonse) : '-'}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">전세가율</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse && row.price ? Math.round(row.jeonse / row.price * 100) + '%' : '-'}</div></div>
           <div><div class="text-[10px] font-medium text-[#8B95A1]">갭(매매-전세)</div><div class="tabular-nums mt-0.5 text-sm font-bold text-[#333D4B]">${row.jeonse ? fmtEok(Math.max(0, row.price - row.jeonse)) : '-'}</div></div>
-        </div>`;
+        </div>${tradeCaution(row).map(t => `<p class="mt-2 rounded-xl bg-[#FFF4E0] px-3 py-2 text-[11px] font-semibold text-[#8A5A00]">${t}</p>`).join('')}${(row.recent || []).length ? `
+        <div class="mt-2 rounded-2xl bg-[#F8FAFC] px-3 py-2.5">
+          <p class="text-[11px] font-bold text-[#4E5968]">최근 거래 (${Math.floor(parseFloat(row.area))}㎡)</p>
+          <ul class="mt-1">${row.recent.map(x => `<li class="flex justify-between py-1 text-xs"><span class="tabular-nums text-[#6B7684]">${esc(x[0].slice(2))}${x[2] ? ` · ${esc(x[2])}층` : ''}${x[3] ? ' · 직거래' : ''}</span><b class="tabular-nums text-[#191F28]">${fmtEok(x[1])}</b></li>`).join('')}</ul>
+        </div>` : ''}`;
       const cn = SRE.counts(), L = SRE.limits;
       const btn = (id, cls, txt) => `<button type="button" id="${id}" class="w-full rounded-2xl py-3.5 text-sm font-bold ${cls}">${txt}</button>`;
       let h = '';
@@ -825,6 +788,7 @@
       getBriefingList().forEach(item => {
         if (item.type !== '아파트 매매') return;
         const a = SRE.asking(item);
+        if (a && a.listings === 0 && item.askingAt) { item.asking = null; item.askingAt = null; }  // 매물이 사라진 단지
         if (a && a.asking) { item.asking = a.asking; item.askingAt = a.checkedAt; item.listings = a.listings; item.askingLow = a.low; }
       });
     }
@@ -832,7 +796,9 @@
     function updateAskingStatus() {
       const m = SRE.meta, el = document.getElementById('asking-status');
       const fmt = s => s.slice(5, 16).replace('T', ' ');
-      if (el) el.textContent = m.updatedAt ? `호가 갱신 ${fmt(m.updatedAt)}${m.lastChangeAt ? ` · 변동 ${fmt(m.lastChangeAt)}` : ''}` : '호가 자동수집 대기 중';
+      const late = m.updatedAt ? (Date.now() - Date.parse(m.updatedAt)) / 36e5 : 0;  // 정상이면 1시간 안팎
+      if (el) el.style.color = late >= 3 ? '#FFB020' : '';
+      if (el) el.textContent = late >= 3 ? `호가가 ${late >= 48 ? Math.floor(late / 24) + '일' : Math.floor(late) + '시간'}째 안 바뀌었어요 · PC 확인` : m.updatedAt ? `호가 갱신 ${fmt(m.updatedAt)}${m.lastChangeAt ? ` · 변동 ${fmt(m.lastChangeAt)}` : ''}` : '호가 자동수집 대기 중';
       const c = SRE.counts(), L = SRE.limits, w = document.getElementById('watch-count');
       if (w) w.textContent = `관심 ${c.total}/${L.total_max}개 · 30분 수집 ${c.fast}/${L.fast_max}개  (단지 검색으로 등록 · 호가는 하위 3개 중앙값)`;
     }
@@ -902,7 +868,7 @@
     async function loadExternalDataJson(notify = false) {
       await SRE.refresh();
       try {
-        const res = await fetch('./data.json?t=' + Date.now());
+        const res = await fetch('./data.json', { cache: 'no-cache' }); // 안 바뀌었으면 다시 내려받지 않음(304)
         if (!res.ok) throw new Error('no external data.json');
         const parsed = await res.json();
         if ((parsed.seoulBriefing || parsed.songpaBriefing) && parsed.seoul25Gu) {
@@ -911,6 +877,8 @@
           applyCollectedAsking();
           document.getElementById('update-date-text').textContent = parsed.meta?.updatedAt || '최신';
           document.getElementById('data-source-text').textContent = parsed.meta?.source || '국토교통부 실거래가 자동 갱신';
+          syncQuarterOptions();
+          showDataNotice();
           syncAllDropdowns();
           updateAskingStatus();
           renderAllActive();
@@ -920,8 +888,40 @@
         applySavedAskingOverrides();
         applyCollectedAsking();
         updateAskingStatus();
-        if (notify) showToast('내장 서울 데이터를 사용 중입니다');
+        if (!getBriefingList().length) {
+          document.getElementById('update-date-text').textContent = '불러오기 실패';
+          const n = document.getElementById('data-notice');
+          n.innerHTML = '실거래가를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 <button type="button" id="btn-retry" class="underline">다시 시도</button>해 주세요.';
+          n.classList.remove('hidden');
+          document.getElementById('btn-retry').addEventListener('click', () => loadExternalDataJson(true));
+        } else if (notify) showToast('새로 불러오지 못해 이전 화면을 유지합니다');
       }
+    }
+
+    const daysAgo = d => { const t = Date.parse(d); return isFinite(t) ? Math.floor((Date.now() - t) / 864e5) : null; };
+    // 실거래가 자료가 오래됐거나 못 받은 달이 있으면 화면 위에 알림
+    function showDataNotice() {
+      const m = APP_DATA.meta || {}, msgs = [], age = daysAgo(m.updatedAt + 'T07:00:00+09:00');
+      const old = age != null && age >= 2;
+      if (old) msgs.push(`실거래가가 ${age}일 전(${m.updatedAt}) 자료예요. 자동 갱신이 멈췄을 수 있어요.`);
+      const miss = Object.entries(m.missing || {});
+      if (miss.length) msgs.push(`일부 달을 아직 못 받았어요: ${miss.slice(0, 4).map(([g, v]) => `${g} ${v.map(x => +x.slice(4) + '월').join('·')}`).join(', ')}${miss.length > 4 ? ` 외 ${miss.length - 4}개 구` : ''}`);
+      const el = document.getElementById('data-notice');
+      el.textContent = msgs.join(' ');
+      el.classList.toggle('hidden', !msgs.length);
+      document.getElementById('update-date-dot').className = `h-1.5 w-1.5 rounded-full ${old ? 'bg-[#FFB020]' : 'bg-[#00B894]'}`;
+    }
+    // 분기 비교 목록은 자료에 실제로 있는 분기로 만듦
+    const qLabel = q => { const n = +q.slice(-1); return `${q.slice(2, 4)}년 ${n * 3 - 2}~${n * 3}월`; };
+    function syncQuarterOptions() {
+      const qs = (APP_DATA.meta && APP_DATA.meta.quarters) || [], sel = document.getElementById('district-period-compare');
+      const pairs = qs.slice(1).map((q, i) => [qs[i], q]).reverse();
+      const val = p => p.join('_');
+      if (!pairs.some(p => val(p) === state.districtCompare)) state.districtCompare = pairs.length ? val(pairs[pairs.length > 1 ? 1 : 0]) : '';
+      sel.innerHTML = pairs.length
+        ? pairs.map((p, i) => `<option value="${val(p)}">${qLabel(p[0])} → ${qLabel(p[1])}${i === 0 ? ' (진행 중)' : ''}</option>`).join('')
+        : '<option value="">분기 비교: 다음 갱신 후 표시</option>';
+      sel.value = state.districtCompare;
     }
 
     // 전역 지역: 실거래·지도·괴리율 탭이 같은 구/동을 공유
@@ -966,11 +966,13 @@
     // Tab 1: 구·동 실거래 브리핑
     // =========================================================================
     function getFilteredBriefing() {
+      const since = state.period === 'ALL' ? '' : new Date(Date.now() - state.period * 864e5).toISOString().slice(0, 10);
+      const jeonseOnly = state.ptype === '아파트 전세';  // 전세가는 아파트 매매 행에 함께 들어 있음
       let list = getBriefingList().filter(item => {
-        if (state.ptype !== '전체' && item.type !== state.ptype) return false;
+        if (jeonseOnly ? !(item.type === '아파트 매매' && item.jeonse > 0) : (state.ptype !== '전체' && item.type !== state.ptype)) return false;
         if (state.gu !== '전체' && item.gu !== state.gu) return false;
         if (state.dong !== '전체' && item.dong !== state.dong) return false;
-        if (state.period !== 'ALL' && item.period !== state.period) return false;
+        if (since && (item.date || '') < since) return false;
         if (state.search.trim() !== '') {
           const q = state.search.trim().toLowerCase();
           if (!item.name.toLowerCase().includes(q) && !(item.gu || '').toLowerCase().includes(q) && !(item.dong || '').toLowerCase().includes(q)) return false;
@@ -989,7 +991,9 @@
     function renderBriefing() {
       const list = getFilteredBriefing();
       const totalCount = list.reduce((acc, x) => acc + (x.count || 1), 0);
-      const medianPrice = calcMedian(list.map(x => x.price));
+      const jeonseOnly = state.ptype === '아파트 전세';
+      const medianPrice = calcMedian(list.map(x => jeonseOnly ? x.jeonse : x.price));
+      document.getElementById('kpi-median-label').textContent = jeonseOnly ? '중위 전세가' : '중위 실거래가';
       const saleItems = list.filter(x => x.type === '아파트 매매' && x.jeonse > 0);
       const avgRatio = saleItems.length ? saleItems.reduce((acc, x) => acc + (x.jeonse / x.price) * 100, 0) / saleItems.length : 0;
       const topItem = list.length ? [...list].sort((a, b) => b.price - a.price)[0] : null;
@@ -998,9 +1002,11 @@
       document.getElementById('hero-scope-label').textContent = scopeLabel;
       document.getElementById('chart-scope-badge').textContent = scopeLabel;
       document.getElementById('kpi-median').textContent = list.length ? fmtEok(medianPrice) : '-';
-      document.getElementById('kpi-count-pill').textContent = `${totalCount.toLocaleString()}건 거래`;
-      document.getElementById('kpi-count').textContent = `${totalCount.toLocaleString()}건`;
-      document.getElementById('kpi-complex-count').textContent = `${list.length.toLocaleString()}개`;
+      // 건수는 12개월 합계라서 기간을 고르면 평형 수로 바꿔 보여줌
+      const cntText = since => since ? `${list.length.toLocaleString()}개 평형` : `${totalCount.toLocaleString()}건 거래`;
+      document.getElementById('kpi-count-pill').textContent = cntText(state.period !== 'ALL');
+      document.getElementById('kpi-count').textContent = cntText(state.period !== 'ALL').replace(' 거래', '');
+      document.getElementById('kpi-complex-count').textContent = `${new Set(list.map(x => `${x.gu}|${x.dong}|${x.type}|${x.name}`)).size.toLocaleString()}개`;
       document.getElementById('kpi-jeonse-ratio').textContent = avgRatio > 0 ? `${avgRatio.toFixed(1)}%` : '-';
       document.getElementById('kpi-top-complex').textContent = topItem ? `${topItem.name} (${topItem.gu || ''})` : '-';
       document.getElementById('kpi-top-price').textContent = topItem ? fmtEok(topItem.price) : '-';
@@ -1022,7 +1028,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="truncate text-[14px] font-bold text-[#191F28]">${item.name}</span>
+                    <span class="truncate text-[14px] font-bold text-[#191F28]">${esc(item.name)}</span>
                     ${starBtn(item)}
                     ${jRatio > 0 ? `<span class="shrink-0 text-[10px] font-semibold text-[#8B95A1]">전세가율 ${jRatio}%</span>` : ''}
                   </div>
@@ -1047,7 +1053,7 @@
         ? visible.map(item => `
             <tr class="open-detail cursor-pointer hover:bg-[#F8FAFC]" data-open-id="${item.id}">
               <td class="px-3 py-3 text-[#4E5968]"><span class="font-bold text-[#191F28]">${item.gu || ''}</span> ${item.dong || ''}</td>
-              <td class="px-3 py-3 font-bold text-[#191F28]">${item.name} ${starBtn(item)}</td>
+              <td class="px-3 py-3 font-bold text-[#191F28]">${esc(item.name)} ${starBtn(item)}</td>
               <td class="px-3 py-3 text-[#8B95A1]">${item.area}</td>
               <td class="tabular-nums px-3 py-3 font-extrabold text-[#3182F6]">${fmtEok(item.price)}</td>
               <td class="tabular-nums px-3 py-3 font-semibold text-[#4E5968]">${item.jeonse ? fmtEok(item.jeonse) : '-'}</td>
@@ -1096,12 +1102,14 @@
     // =========================================================================
     // Tab 2: 서울 25개구 기간 비교
     // =========================================================================
+    const pctText = v => v == null ? '-' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
     function getGuComparisonData() {
       return APP_DATA.seoul25Gu.map(d => {
-        const prev = state.districtCompare === 'q1_q2' ? d.q1 : d.q2;
-        const curr = state.districtCompare === 'q1_q2' ? d.q2 : d.q3;
-        const chg = prev > 0 ? ((curr - prev) / prev) * 100 : 0;
-        return { ...d, prev, curr, chg };
+        const [a, b] = (state.districtCompare || '').split('_'), q = d.quarters || {};
+        const prev = q[a] ? q[a][0] : null, next = q[b] ? q[b][0] : null;
+        const chg = prev && next ? ((next - prev) / prev) * 100 : null;  // 자료가 부족하면 0% 가 아니라 '-'
+        const curr = d.q3;
+        return { ...d, prev, next, curr, chg };
       });
     }
 
@@ -1237,6 +1245,22 @@
     }
     const premText = cat => ({ under: '#2563EB', fair: '#6B7280', over: '#E03131' }[cat.key] || '#1F2D50');
     // 단지의 호가 프리미엄 (수집된 호가가 있는 평형 기준)
+    // 괴리율을 볼 때 주의할 점: 오래된 거래 / 최근 거래들과 동떨어진 1건 / 직거래
+    function tradeCaution(row) {
+      const age = daysAgo(row.date), r = (row.recent || []).filter(x => !x[3] && (daysAgo(x[0]) ?? 999) <= 180).map(x => x[1]);
+      const out = [];
+      if (age != null && age > 90) out.push(`${Math.floor(age / 30)}개월 전 거래와 비교한 값이에요`);
+      if (r.length >= 3) {
+        const m = calcMedian(r);
+        if (m && Math.abs(row.price - m) / m >= 0.07) out.push(`최근 ${r.length}건 중앙값은 ${fmtEok(m)}이에요 (이 거래만 ${row.price > m ? '높음' : '낮음'})`);
+      }
+      if (row.direct) out.push('직거래만 있어 시세와 다를 수 있어요');
+      return out;
+    }
+    function askingNote(row) {
+      const a = SRE.asking(row);
+      return a && a.listings === 0 ? '지금 매물 없음' : a && a.notFoundAt ? '직방에 단지가 없음' : '수집 대기';
+    }
     function complexPremium(c) {
       for (const a of complexAreas(c)) {
         const k = SRE.asking(a.row);
@@ -1260,6 +1284,7 @@
     const PYEONG = 3.3058;
     const rowPyeong = r => r.price * 10000 / (parseFloat(r.area) / PYEONG); // 만원/평
     function tierColor(metric, v) {
+      if (v == null) return '#8B95A1';
       if (metric === 'change') return v >= 0 ? '#F04452' : '#3182F6';
       const t = metric === 'pyeong' ? [3500, 5500, 8000] : [8, 15, 25];
       if (v < t[0]) return '#3B8BF6';
@@ -1267,7 +1292,7 @@
       if (v < t[2]) return '#164BA8';
       return '#0B2E6E';
     }
-    const fmtMan = v => v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, '')}억` : `${Math.round(v).toLocaleString()}만`;
+    const fmtMan = v => v == null ? '-' : v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, '')}억` : `${Math.round(v).toLocaleString()}만`;
     function mapMetric() { return state.districtMetric || 'median'; }
 
     function initSeoulMap() {
@@ -1356,7 +1381,7 @@
         hint.textContent = '구별 시세 · 확대하면 동별로 보여요';
         getGuComparisonData().forEach(d => {
           const v = metric === 'pyeong' ? d.pyeong : metric === 'change' ? d.chg : d.curr;
-          const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? `${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%` : fmtEok(d.curr);
+          const label = metric === 'pyeong' ? fmtMan(d.pyeong) : metric === 'change' ? pctText(d.chg) : fmtEok(d.curr);
           const sel = state.selectedGu === d.gu;
           add(d.lat, d.lng, `<div class="mpin mpin-bubble ${sel ? 'sel' : ''}" style="--c:${tierColor(metric, v)};width:52px;height:52px"><span>${d.gu.replace(/구$/, '')}</span><b>${label}</b></div>`,
             () => setRegion(d.gu), sel ? 500 : 0);
@@ -1400,7 +1425,7 @@
 
     function renderDistricts() {
       const data = getGuComparisonData();
-      const sorted = [...data].sort((a, b) => state.districtMetric === 'pyeong' ? b.pyeong - a.pyeong : state.districtMetric === 'change' ? b.chg - a.chg : b.curr - a.curr);
+      const sorted = [...data].sort((a, b) => state.districtMetric === 'pyeong' ? b.pyeong - a.pyeong : state.districtMetric === 'change' ? (b.chg ?? -999) - (a.chg ?? -999) : b.curr - a.curr);
       document.getElementById('selected-gu-badge').textContent = state.selectedGu ? `${state.selectedGu}${state.dong !== '전체' ? ' ' + state.dong : ''} ✕` : '서울 전체';
 
       const jumpBtn = document.getElementById('btn-jump-selected-gu');
@@ -1420,8 +1445,8 @@
           <td class="tabular-nums px-2.5 py-3 font-bold text-[#8B95A1]">${i + 1}</td>
           <td class="px-2.5 py-3 font-bold text-[#191F28]">${d.gu}</td>
           <td class="tabular-nums px-2.5 py-3 font-extrabold text-[#3182F6]">${fmtEok(d.curr)}</td>
-          <td class="tabular-nums px-2.5 py-3 font-bold ${d.chg >= 0 ? 'text-[#F04452]' : 'text-[#3182F6]'}">${d.chg >= 0 ? '+' : ''}${d.chg.toFixed(1)}%</td>
-          <td class="tabular-nums px-2.5 py-3 text-[#4E5968]">${d.pyeong.toLocaleString()}만</td>
+          <td class="tabular-nums px-2.5 py-3 font-bold ${d.chg == null ? 'text-[#8B95A1]' : d.chg >= 0 ? 'text-[#F04452]' : 'text-[#3182F6]'}">${pctText(d.chg)}</td>
+          <td class="tabular-nums px-2.5 py-3 text-[#4E5968]">${d.pyeong ? d.pyeong.toLocaleString() + '만' : '-'}</td>
           <td class="tabular-nums px-2.5 py-3 text-[#8B95A1]">${d.count}건</td>
         </tr>`).join('');
 
@@ -1438,13 +1463,12 @@
         data: {
           labels: top12.map(d => d.gu.replace('구', '')),
           datasets: state.districtMetric === 'change'
-            ? [{ label: '변동률(%)', data: top12.map(d => Number(d.chg.toFixed(1))), backgroundColor: top12.map(d => d.chg >= 0 ? '#F04452' : '#3182F6'), borderRadius: 6 }]
+            ? [{ label: '변동률(%)', data: top12.map(d => d.chg == null ? null : Number(d.chg.toFixed(1))), backgroundColor: top12.map(d => d.chg >= 0 ? '#F04452' : '#3182F6'), borderRadius: 6 }]
             : state.districtMetric === 'pyeong'
             ? [{ label: '평당가(만원)', data: top12.map(d => d.pyeong), backgroundColor: '#3182F6', borderRadius: 6 }]
-            : [
-                { label: '비교 전', data: top12.map(d => d.prev), backgroundColor: '#D1D6DB', borderRadius: 6 },
-                { label: '최근', data: top12.map(d => d.curr), backgroundColor: '#3182F6', borderRadius: 6 }
-              ]
+            : state.districtCompare
+            ? state.districtCompare.split('_').map((q, i) => ({ label: qLabel(q), data: top12.map(d => i ? d.next : d.prev), backgroundColor: i ? '#3182F6' : '#D1D6DB', borderRadius: 6 }))
+            : [{ label: '최근 2개월', data: top12.map(d => d.curr), backgroundColor: '#3182F6', borderRadius: 6 }]
         },
         options: {
           responsive: true,
@@ -1479,7 +1503,7 @@
       ltv: { none: 0.40, first: 0.70, one: 0.40, multi: 0 },   // 무주택 / 생애최초 / 1주택(기존 집 처분조건) / 유주택 추가구입
       caps: [[15, 6], [25, 4], [Infinity, 2]],                 // 집값(억) 이하 → 대출 상한(억)
       dsr: 0.40, stressRate: 3.0, termYears: 30,               // 은행 DSR 40%, 수도권 주담대 스트레스 금리 +3%p
-      landPermitUntil: '2026-12-31'                            // 서울 전역 토지거래허가구역(실거주 2년, 갭투자 불가)
+      landPermitUntil: '2027-06-30'                            // 서울 전역 토지거래허가구역(실거주 2년, 갭투자 불가). 2026-12-18 발표로 6개월 연장
     };
     const OWNER_LABEL = { none: '무주택', first: '생애최초', one: '1주택(기존 집 처분)', multi: '집 있음(추가 구입)' };
     function loanCapByPrice(p) { for (const [lim, cap] of LOAN_RULES.caps) if (p <= lim) return cap; return 0; }
@@ -1490,9 +1514,12 @@
       const yearly = Math.max(0, f.income * 1e4 * LOAN_RULES.dsr - f.debtYear * 1e4);
       return annuityPV(yearly / 12, f.rate + LOAN_RULES.stressRate, LOAN_RULES.termYears) / 1e8;
     }
-    // 부대비용(억, 대략): 취득세+지방교육세(1주택 85㎡ 이하 기준) + 중개보수
-    function buyCost(p) {
-      const tax = p <= 6 ? 0.011 : p <= 9 ? 0.011 + (p - 6) / 3 * 0.022 : 0.033;
+    // 부대비용(억, 대략): 취득세+지방교육세(+85㎡ 초과 농어촌특별세) + 중개보수
+    // 집이 있는 상태의 추가 구입은 조정대상지역 2주택 중과 8% (3주택 이상 12%는 반영 안 함)
+    function buyCost(p, f = {}, area = 0) {
+      const multi = f.owner === 'multi';
+      let tax = multi ? 0.084 : p <= 6 ? 0.011 : p <= 9 ? 0.011 + (p - 6) / 3 * 0.022 : 0.033;
+      if (area > 85) tax += multi ? 0.006 : 0.002;
       const fee = p <= 9 ? 0.004 : p <= 12 ? 0.005 : p <= 15 ? 0.006 : 0.007;
       return p * (tax + fee);
     }
@@ -1504,9 +1531,9 @@
       for (const k of ['cap', 'dsr']) if (parts[k] < parts[by]) by = k;
       return { loan: Math.max(0, parts[by]), by, parts };
     }
-    function cashNeeded(p, f) {
+    function cashNeeded(p, f, area) {
       const l = f.useLoan ? loanFor(p, f) : { loan: 0, by: 'none', parts: {} };
-      const cost = buyCost(p);
+      const cost = buyCost(p, f, area);
       return { price: p, need: p - l.loan + cost, cost, ...l };
     }
     // 내 돈으로 살 수 있는 최고 가격(억). 15억·25억 경계에서 대출 상한이 줄어 필요 현금이 튀므로 전 구간을 훑음
@@ -1520,7 +1547,7 @@
     // 이 집(호가 우선, 없으면 실거래가)을 사려면 필요한 내 돈(억): 대출·부대비용 반영
     function calcRequiredCash(item) {
       const target = item.asking || item.price;
-      return cashNeeded(target, state.fin).need;
+      return cashNeeded(target, state.fin, parseFloat(item.area)).need;
     }
     function saveFin() { state.cash = state.fin.cash; try { localStorage.setItem('fin_v1', JSON.stringify(state.fin)); } catch (e) {} }
     function renderBudget() {
@@ -1543,7 +1570,7 @@
       const pay = r.loan > 0 ? Math.round(monthlyPayment(r.loan, f.rate) / 1e4) : 0;
       let warn = '';
       if (f.useLoan && f.applyLtv === false && f.owner !== 'multi') warn = 'LTV를 빼고 계산한 가정이에요. 실제 서울(규제지역)에서는 LTV가 적용돼요.';
-      else if (f.useLoan && f.owner === 'multi') warn = '집이 있는 상태에서 서울 집을 추가로 사면 주택담보대출이 나오지 않아요.';
+      else if (f.useLoan && f.owner === 'multi') warn = '집이 있는 상태에서 서울 집을 추가로 사면 주택담보대출이 나오지 않고, 취득세도 8%(2주택 기준)로 계산했어요.';
       else if (f.useLoan && max >= 14 && max <= 15) warn = '15억을 넘으면 대출 상한이 6억 → 4억으로 줄어 필요한 현금이 크게 늘어요.';
       else if (f.useLoan && max > 15 && max <= 25 && max >= 24) warn = '25억을 넘으면 대출 상한이 4억 → 2억으로 줄어요.';
       document.getElementById('budget-result').innerHTML = `
@@ -1598,7 +1625,8 @@
         seen.add(key);
 
         const gapPct = item.asking && item.price > 0 ? ((item.asking - item.price) / item.price) * 100 : null;
-        const gapCat = getGapCat(gapPct);
+        let gapCat = getGapCat(gapPct);
+        if (gapCat.key === 'wait') gapCat = { ...gapCat, label: askingNote(item).replace('지금 ', '') };
         const reqCash = calcRequiredCash(item);
         const short = reqCash > state.cash;
         if (short && !pinned && !(wo && w)) continue;
@@ -1670,10 +1698,10 @@
             <div class="flex shrink-0 items-center gap-1.5">${starBtn(item)}<button type="button" class="detail-btn rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#4E5968] shadow-xs hover:text-[#3182F6]" data-detail-id="${item.id}">상세</button></div>
           </div>
           <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center text-xs shadow-2xs">
-            <div><div class="text-[10px] font-medium text-[#8B95A1]">실거래가</div><div class="tabular-nums mt-0.5 font-bold text-[#333D4B]">${fmtEok(item.price)}</div></div>
-            <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 font-bold text-[#191F28]">${item.asking ? fmtEok(item.asking) : '-'}</div>${item.askingAt ? `<div class="text-[9px] text-[#8B95A1]">${item.askingLow ? `최저 ${fmtEok(item.askingLow)} · ` : ''}${item.listings ? `${item.listings}건` : ''}</div><div class="text-[9px] text-[#B0B8C1]">${item.askingAt.slice(11, 16)} 수집</div>` : `<div class="text-[9px] text-[#B0B8C1]">${stale ? '직접 입력값' : '호가 수집 대기'}</div>`}</div>
+            <div><div class="text-[10px] font-medium text-[#8B95A1]">실거래가</div><div class="tabular-nums mt-0.5 font-bold text-[#333D4B]">${fmtEok(item.price)}</div><div class="text-[9px] text-[#B0B8C1]">${esc((item.date || '').slice(2))}</div></div>
+            <div><div class="text-[10px] font-medium text-[#8B95A1]">현재 호가</div><div class="tabular-nums mt-0.5 font-bold text-[#191F28]">${item.asking ? fmtEok(item.asking) : '-'}</div>${item.askingAt ? `<div class="text-[9px] text-[#8B95A1]">${item.askingLow ? `최저 ${fmtEok(item.askingLow)} · ` : ''}${item.listings ? `${item.listings}건` : ''}</div><div class="text-[9px] text-[#B0B8C1]">${item.askingAt.slice(11, 16)} 수집</div>` : `<div class="text-[9px] text-[#B0B8C1]">${stale ? '직접 입력값' : askingNote(item)}</div>`}</div>
             <div><div class="text-[10px] font-medium text-[#8B95A1]">필요한 내 돈</div><div class="tabular-nums mt-0.5 font-extrabold ${item.short ? 'text-[#F04452]' : 'text-[#3182F6]'}">${fmtEok(item.reqCash)}</div>${item.short ? '<div class="text-[9px] text-[#F04452]">현금 부족</div>' : ''}</div>
-          </div>
+          </div>${item.asking ? tradeCaution(item).map(t => `<p class="mt-2 text-[11px] font-semibold text-[#8A5A00]">${t}</p>`).join('') : ''}
         </div>`;
       }).join('') + (items.length > state.gapListLimit
           ? `<button type="button" id="btn-more-cards" class="w-full rounded-2xl bg-[#F2F4F6] py-3 text-xs font-bold text-[#4E5968] hover:bg-[#E5E8EB]">더 보기 (${visibleCards.length} / ${items.length.toLocaleString()}개)</button>`

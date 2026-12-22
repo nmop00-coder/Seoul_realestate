@@ -8,9 +8,15 @@ on:
 permissions:
   contents: write
 
+# 수동 실행과 예약 실행이 겹치면 앞의 것을 멈추고 새것만 돌림
+concurrency:
+  group: update-data
+  cancel-in-progress: true
+
 jobs:
   update-realestate-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -20,10 +26,25 @@ jobs:
         with:
           python-version: '3.11'
 
+      # 지난번에 받은 원본을 재사용 → 요청 수가 줄고, 실패한 달은 다음 날 다시 채워짐
+      - name: 지난 원본 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: .rtcache
+          key: rt-${{ github.run_id }}
+          restore-keys: rt-
+
       - name: 서울 25개구·전 법정동 실거래가 수집 및 data.json 갱신
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
-        run: python scripts/fetch_data.py
+        run: python -u scripts/fetch_data.py
+
+      - name: 받은 원본 저장
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .rtcache
+          key: rt-${{ github.run_id }}
 
       - name: 변경된 data.json 자동 커밋
         run: |
@@ -32,7 +53,7 @@ jobs:
           git add data.json
           if git diff --staged --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "chore: 서울 25개구 실거래가 data.json 자동 갱신"
-          # 수집이 40~50분 걸리는 동안 PC 호가 수집기가 asking.json을 30분마다 올려서
+          # 수집하는 동안 PC 호가 수집기가 asking.json을 30분마다 올려서
           # 그냥 push하면 '앞선 커밋이 있음'으로 거절됨 → 최신 내용을 받아 위에 얹은 뒤 다시 시도
           for i in 1 2 3 4 5; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0

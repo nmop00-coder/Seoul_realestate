@@ -57,12 +57,20 @@ const SRE = (() => {
     return true;
   }
 
-  async function push(items, retry = true) {
+  /* apply(items) 를 서버의 최신 목록에 적용해 저장 → 다른 기기·PC 수집기가 바꾼 내용을 덮어쓰지 않음 */
+  async function push(apply, tries = 3) {
     const head = { Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json" };
     const cur = await fetch(API, { headers: head, cache: "no-store" });
     if (cur.status === 401 || cur.status === 403) { localStorage.removeItem("gh_pat"); throw new Error("토큰이 올바르지 않습니다. 다시 시도해 주세요"); }
-    const sha = cur.ok ? (await cur.json()).sha : undefined;
-    const body = { ...watch, items };
+    if (!cur.ok && cur.status !== 404) throw new Error("저장 실패 (" + cur.status + ")");
+    let sha, base = watch;
+    if (cur.ok) {
+      const j = await cur.json();
+      sha = j.sha;
+      const remote = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content), (c) => c.charCodeAt(0))));
+      if (remote && Array.isArray(remote.items)) base = remote;
+    }
+    const body = { ...base, items: apply(base.items) };
     const res = await fetch(API, {
       method: "PUT", headers: head,
       body: JSON.stringify({
@@ -71,17 +79,18 @@ const SRE = (() => {
         ...(sha ? { sha } : {}),
       }),
     });
-    if (res.status === 409 && retry) return push(items, false);
+    if (res.status === 409 && tries > 1) return push(apply, tries - 1);
     if (!res.ok) throw new Error("저장 실패 (" + res.status + ")");
+    return body;
   }
 
   /* 낙관적 갱신 → 저장 실패 시 되돌림. 저장은 순서대로 처리 */
-  function mutate(next) {
+  function mutate(apply) {
     const prev = watch.items;
-    watch = { ...watch, items: next }; pending++; emit();
-    const p = queue.then(() => push(next));
+    watch = { ...watch, items: apply(prev) }; pending++; emit();
+    const p = queue.then(() => push(apply));
     queue = p.catch(() => {});
-    return p.then(() => { pending--; return { ok: true }; })
+    return p.then((saved) => { pending--; if (!pending) { watch = saved; emit(); } return { ok: true }; })
       .catch((err) => { pending--; watch = { ...watch, items: prev }; emit(); throw err; });
   }
 
@@ -91,17 +100,17 @@ const SRE = (() => {
     const why = capError(fast, false); if (why) return { ok: false, why };
     if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
     const item = { id: idOf(d), gu: d.gu, dong: d.dong, name: d.name, area: `${Math.floor(parseFloat(d.area))}㎡`, areaExact: d.area, fast, zigbangId: null };
-    return mutate([...watch.items, item]);
+    return mutate((items) => (items.some((x) => x.id === item.id) ? items : [...items, item]));
   }
   async function remove(d) {
     if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
-    return mutate(watch.items.filter((x) => x.id !== idOf(d)));
+    return mutate((items) => items.filter((x) => x.id !== idOf(d)));
   }
   async function setFast(d, fast) {
     const w = get(d);
     const why = capError(fast, w && w.fast); if (why) return { ok: false, why };
     if (!(await ensureToken())) return { ok: false, why: "토큰이 필요합니다" };
-    return mutate(watch.items.map((x) => (x.id === idOf(d) ? { ...x, fast } : x)));
+    return mutate((items) => items.map((x) => (x.id === idOf(d) ? { ...x, fast } : x)));
   }
   /* ☆ 관심 → ★ 관심(순환 수집) → ⚡ 30분 → 해제 */
   async function cycle(d) {
