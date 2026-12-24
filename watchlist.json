@@ -52,6 +52,36 @@
    "areaExact": "59.85㎡",
    "fast": true,
    "zigbangId": 36412
+  },
+  {
+   "id": "종로구|무악동|현대|60㎡",
+   "gu": "종로구",
+   "dong": "무악동",
+   "name": "현대",
+   "area": "60㎡",
+   "areaExact": "60.00㎡",
+   "fast": true,
+   "zigbangId": 2815
+  },
+  {
+   "id": "영등포구|당산동1가|진로|59㎡",
+   "gu": "영등포구",
+   "dong": "당산동1가",
+   "name": "진로",
+   "area": "59㎡",
+   "areaExact": "59.40㎡",
+   "fast": true,
+   "zigbangId": 2852
+  },
+  {
+   "id": "서대문구|천연동|천연뜨란채|57㎡",
+   "gu": "서대문구",
+   "dong": "천연동",
+   "name": "천연뜨란채",
+   "area": "57㎡",
+   "areaExact": "57.78㎡",
+   "fast": true,
+   "zigbangId": 7746
   }
  ]
 }
